@@ -248,7 +248,7 @@ export function CookMode({ recipe, servings, session, pantry, profile, today, ai
       <footer className="border-t border-line bg-card pb-safe">
         <div className="mx-auto max-w-3xl px-4 pt-3 sm:px-8">
           <div aria-live="polite" className="min-h-6 text-center">
-            {mic.problem ? <p className="text-[15px] text-clay">{mic.problem}</p>
+            {mic.problem ? <p className="text-[15px] text-clay">{t(mic.problem)}</p>
               : exchange && !mic.interim ? <p data-testid="voice-reply"><span className="text-sm text-soft">“{exchange.said}”</span><br />{thinking ? <span className="text-soft">{t("Thinking…")}</span> : <strong className="font-semibold">{exchange.reply}</strong>}</p>
               : listening ? <p className="text-[15px] font-semibold text-clay">{mic.muted ? t("Speaking. I'll listen again in a moment.") : mic.interim ? `“${mic.interim}”` : mic.usingRecorder ? t("Recording. Tap the microphone when you're done.") : spokenExamples(lang) ? t("Listening. Try “{a}” or “{b}”.", { a: spokenExamples(lang)![0], b: spokenExamples(lang)![1] }) : t("Listening. Try “next step” or “start mo na yung timer”.")}</p>
               : mic.status === "thinking" ? <p className="text-soft">{t("Working out what you said…")}</p> : null}

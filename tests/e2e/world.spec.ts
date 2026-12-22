@@ -101,6 +101,7 @@ test("a recipe is translated once, keeps its amounts, and shows converted ones b
   await openRecipe(page, "Chicken Adobo").catch(() => {});
   await expect(page.getByRole("heading", { level: 1 })).toContainText("[tr] Chicken Adobo");
   await expect(page.getByText("Traduction automatique.", { exact: false })).toBeVisible();
+  await expect(page.getByText("Cuisson", { exact: true })).toBeVisible();
   const chicken = page.locator("li[data-status]").first();
   await expect(chicken).toContainText("800 g");
   await expect(chicken).toContainText(/lb/);

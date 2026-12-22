@@ -88,7 +88,7 @@ export function DiscoverView({ cookbook, recent, aiReady, stocked, autoStart, re
       </section>
 
       <div ref={resultsRef} className="scroll-mt-6" aria-live="polite" aria-busy={busy}>
-        {error && <div role="alert" className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-(--radius-card) bg-blush p-5"><p>{error}</p><Button size="sm" variant="outline" onClick={go}><RefreshCw size={16} />{t("Try again")}</Button></div>}
+        {error && <div role="alert" className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-(--radius-card) bg-blush p-5"><p>{t(error)}</p><Button size="sm" variant="outline" onClick={go}><RefreshCw size={16} />{t("Try again")}</Button></div>}
         {busy && (
           <section className="mt-8">
             <p role="status" className="mb-4 font-display text-2xl">{t(LOADING[Math.min(tick, LOADING.length - 1)])}…</p>

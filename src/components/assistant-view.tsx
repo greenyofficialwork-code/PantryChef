@@ -91,7 +91,7 @@ export function AssistantView({ history, aiReady, language }: { history: Message
         <input className="min-h-11 min-w-0 flex-1 bg-transparent px-2 outline-none" aria-label={t("Your question")} maxLength={2000} disabled={!aiReady} value={mic.interim || text} onChange={(e) => setText(e.target.value)} placeholder={mic.status === "listening" ? t("Listening…") : t("Ask anything about cooking")} />
         <IconButton label={t("Send")} type="submit" disabled={!aiReady || busy || !text.trim()} className="bg-leaf text-white hover:bg-leaf-deep hover:text-white"><Send size={18} /></IconButton>
       </form>
-      {mic.problem && <p role="alert" className="mt-2 text-sm text-clay">{mic.problem}</p>}
+      {mic.problem && <p role="alert" className="mt-2 text-sm text-clay">{t(mic.problem)}</p>}
     </div>
   );
 }

@@ -62,7 +62,7 @@ export function PantryScan({ aiReady, today, onClose, onManual }: { aiReady: boo
         <div className="space-y-4">
           {preview && <Photo src={preview} alt={t("Your photo")} className="max-h-56 w-full rounded-2xl object-cover" />}
           {busy && !rows && <p role="status" className="flex items-center justify-center gap-3 py-4"><Spinner />{t("Looking for ingredients…")}</p>}
-          {error && <p role="alert" className="rounded-xl bg-blush px-4 py-3">{error}</p>}
+          {error && <p role="alert" className="rounded-xl bg-blush px-4 py-3">{t(error)}</p>}
           {rows?.length === 0 && <p className="text-soft">{t("I couldn't spot any ingredients. Try a brighter photo with labels facing the camera.")}</p>}
           {rows && rows.length > 0 && (
             <>
