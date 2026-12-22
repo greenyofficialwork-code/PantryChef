@@ -11,6 +11,7 @@ export interface Profile {
   dietary: string[];
   allergies: string[];
   cuisines: string[];
+  tutorials_seen: string[];
 }
 export interface PantryItem {
   id: string;
@@ -72,5 +73,7 @@ export interface RecipeCardData {
   imageUrl: string | null;
   isFavorite: boolean;
   source: "ai" | "cookbook";
+  /** Ingredients this user's allergies or diet rule out, including optional ones. */
+  conflicts: string[];
 }
 export type ActionResult<T = undefined> = { ok: true; data: T } | { ok: false; error: string };

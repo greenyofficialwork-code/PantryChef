@@ -21,7 +21,7 @@ cp .env.example .env.local
 ### 2. Connect Supabase
 
 1. Create a project. Copy its URL and **publishable** key into `.env.local`. The app never needs a secret or `service_role` key.
-2. Create the tables, access policies and storage bucket. Either paste `supabase/migrations/20261222000000_init.sql` into the dashboard's SQL editor and run it, or use the CLI:
+2. Create the tables, access policies and storage bucket. Either paste each file in `supabase/migrations` into the dashboard's SQL editor and run them in order, or use the CLI:
 
    ```bash
    npx supabase link --project-ref YOUR_PROJECT_REF
@@ -63,7 +63,7 @@ Set `OPENAI_API_KEY`. It is only read on the server. Without it the app still wo
 
 **Check these names against [OpenAI's model list](https://developers.openai.com/api/docs/models) and your account.** They come from the OpenAI SDK and have not been tried against the live API. If one isn't available, AI requests fail with a general message and the server log shows a line like `[ai] ... status=404 code=model_not_found`.
 
-Each person has daily limits, set in `src/lib/ai/index.ts` and enforced in the database. Also set a spending limit in your OpenAI account.
+Dish photos are only made when someone taps **Create a photo**. Each person has daily limits, set in `src/lib/ai/index.ts` and enforced in the database. Also set a spending limit in your OpenAI account.
 
 ### 4. Run
 
@@ -120,6 +120,8 @@ npm run test:e2e
 
 The browser tests use a mock OpenAI (`tests/e2e/mock-openai.mjs`), so they cost nothing. They don't show how good real answers are.
 
+GitHub runs all of these on every pull request and on `main` (`.github/workflows/checks.yml`).
+
 ## How it works
 
 - **The app does the checking, not the model.** Match percentages, missing ingredients, unit conversion, allergies, expiry and timers are ordinary tested code in `src/lib/domain` and `src/lib/timers`. AI output is validated against a schema and then screened: recipes that conflict with an allergy or diet are discarded, and expired food is never sent.
@@ -133,5 +135,7 @@ The browser tests use a mock OpenAI (`tests/e2e/mock-openai.mjs`), so they cost 
 - **Reminders.** Expiry reminders appear when you open the app. There are no push notifications while it's closed.
 - **Speech recognition.** Some browsers, such as Chrome, send speech to their own servers. Others have none; there the app records after a tap and transcribes through OpenAI. Filipino voices depend on the device.
 - **Offline.** Opening pages needs a connection. Timers already on screen keep running.
+
+**Allergies.** Foods known to contain an allergen are ruled out, even as optional ingredients. Packaged foods that vary by brand, and foods the app doesn't recognise, are listed under "Check the label". The lists are in `src/lib/domain/safety.ts` and `catalog.ts`; add foods there, with a test.
 
 Allergy screening, food safety notes and nutrition figures are aids, not guarantees. Always check labels.

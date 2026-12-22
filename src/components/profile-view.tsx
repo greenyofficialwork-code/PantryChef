@@ -1,4 +1,5 @@
 "use client";
+import { useRouter } from "next/navigation";
 import { Camera, LogOut, User, X } from "lucide-react";
 import { useState, useTransition } from "react";
 import { logOut } from "@/app/actions/auth";
@@ -12,10 +13,12 @@ import { AlertPermission } from "./timer-card";
 import { Photo } from "./photo";
 import { useToast } from "./toast";
 import { Button, Chip, Field, PageHeader, Sheet, Spinner } from "./ui";
+import { TutorialReplay } from "./tutorial";
 import { VoiceSettings } from "./voice-settings";
 
 export function ProfileView({ profile, email, avatarUrl, welcome }: { profile: Profile; email: string; avatarUrl: string | null; welcome: boolean }) {
   const toast = useToast();
+  const router = useRouter();
   const [p, setP] = useState(profile);
   const [custom, setCustom] = useState("");
   const [saving, start] = useTransition();
@@ -39,8 +42,10 @@ export function ProfileView({ profile, email, avatarUrl, welcome }: { profile: P
     setUploading(false);
   };
   const save = () => start(async () => {
+    if (welcome && !dirty) return router.push("/");
     const r = await saveProfile({ display_name: p.display_name, language: p.language, skill_level: p.skill_level, dietary: p.dietary, allergies: p.allergies, cuisines: p.cuisines as (typeof CUISINES)[number][] });
     toast(r.ok ? "Profile saved." : r.error, r.ok ? "ok" : "error");
+    if (r.ok && welcome) router.push("/");
   });
 
   return (
@@ -70,8 +75,9 @@ export function ProfileView({ profile, email, avatarUrl, welcome }: { profile: P
             <Field label="Language" hint="For new recipes and voice control. You can always speak Taglish."><select className="field" value={p.language} onChange={(e) => setP({ ...p, language: e.target.value as Profile["language"] })}><option value="en">English</option><option value="fil">Filipino</option><option value="taglish">Taglish</option></select></Field>
           </div>
         </section>
-        {dirty && <div className="sticky bottom-24 z-20 lg:bottom-6"><Button size="lg" className="w-full shadow-lift" busy={saving} onClick={save}>Save profile</Button></div>}
+        {(dirty || welcome) && <div className="sticky bottom-24 z-20 lg:bottom-6"><Button size="lg" className="w-full shadow-lift" busy={saving} onClick={save}>{!welcome ? "Save profile" : dirty ? "Save and continue" : "Continue"}</Button></div>}
         <section className="card p-6"><h2 className="mb-4 text-2xl">Voice</h2><VoiceSettings /></section>
+        <TutorialReplay />
         <section className="card p-6"><h2 className="mb-3 text-2xl">Notifications</h2><AlertPermission /><p className="mt-3 text-sm text-soft">Expiration reminders appear once a day when you open PantryChef.</p></section>
         <section className="flex flex-wrap justify-between gap-3 py-2"><form action={logOut}><Button type="submit" variant="outline"><LogOut size={17} />Log out</Button></form><Button variant="ghost" className="text-clay" onClick={() => setDeleting(true)}>Delete account</Button></section>
       </div>
