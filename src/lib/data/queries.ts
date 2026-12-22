@@ -52,20 +52,21 @@ export async function signPaths(paths: (string | null)[]): Promise<Map<string, s
 }
 
 export async function toCards(rows: RecipeRow[]): Promise<RecipeCardData[]> {
-  const [pantry, today, urls] = await Promise.all([getPantry(), getToday(), signPaths(rows.map((r) => r.image_path))]);
+  const [pantry, today, profile, urls] = await Promise.all([getPantry(), getToday(), getProfile(), signPaths(rows.map((r) => r.image_path))]);
   return rows.map((r) => ({
     id: r.id, slug: r.cookbook_slug, data: r.data, source: r.source, isFavorite: r.is_favorite,
     imageUrl: r.image_path ? (urls.get(r.image_path) ?? null) : null,
     match: matchRecipe(r.data, pantry, today),
+    conflicts: conflicts(r.data.ingredients.map((i) => i.name), profile),
   }));
 }
 
 /** Built-in recipes that suit this user's allergies and diet, best match first. */
 export async function getCookbookCards(): Promise<RecipeCardData[]> {
   const [pantry, today, profile] = await Promise.all([getPantry(), getToday(), getProfile()]);
-  const safe = COOKBOOK.filter((c) => !conflicts(c.data.ingredients.filter((i) => !i.optional).map((i) => i.name), profile).length);
+  const safe = COOKBOOK.filter((c) => !conflicts(c.data.ingredients.map((i) => i.name), profile).length);
   return rankRecipes(
-    safe.map((c) => ({ id: null, slug: c.slug, data: c.data, source: "cookbook" as const, isFavorite: false, imageUrl: null, match: matchRecipe(c.data, pantry, today) })),
+    safe.map((c) => ({ id: null, slug: c.slug, data: c.data, source: "cookbook" as const, isFavorite: false, imageUrl: null, conflicts: [], match: matchRecipe(c.data, pantry, today) })),
     profile,
   );
 }

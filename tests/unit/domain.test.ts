@@ -5,7 +5,7 @@ import { formatClock, parseDuration, spokenDuration } from "@/lib/domain/duratio
 import { expiryLabel, freshness, todayIn } from "@/lib/domain/expiry";
 import { matchRecipe, pantryUsage, rankRecipes, usableSubstitutions, type PantryLike } from "@/lib/domain/matching";
 import { normalizeRecipe, type RecipeDraft } from "@/lib/domain/recipe";
-import { conflicts, violatesAllergies, violatesDiet } from "@/lib/domain/safety";
+import { conflicts, needsLabelCheck, unexplainedAllergens, violatesAllergies, violatesDiet } from "@/lib/domain/safety";
 import { convert, formatQuantity, scaleQuantity } from "@/lib/domain/units";
 
 const TODAY = "2026-12-22";
@@ -142,7 +142,48 @@ describe("allergies and diets", () => {
     expect(violatesAllergies(["Coconut milk", "Peanut butter", "Butternut squash", "Eggplant"], ["dairy", "egg"])).toHaveLength(0);
     expect(violatesAllergies(["Mangoes"], ["mango"])).toHaveLength(1);
   });
+  it.each([
+    ["peanut", "satay sauce, kare-kare mix, groundnut oil, mixed nuts, peanut butter cookies"],
+    ["gluten", "beer, malt vinegar, seitan, panko, udon, tempura mix, naan, soba, hoisin sauce, pancit canton, Birthday cake"],
+    ["dairy", "paneer, pesto, evaporada, ghee, whey protein, leche flan, buttermilk, halloumi, kesong puti cheese, bechamel"],
+    ["egg", "leche flan, balut, pancake mix, mayonnaise, egg noodles, hollandaise, carbonara sauce"],
+    ["fish", "caesar dressing, halibut, trout, sea bass, lapu-lapu, tanigue, unagi, worcestershire sauce, bagoong isda, kimchi, basa fillet, crab sticks"],
+    ["shellfish", "XO sauce, oyster sauce, alamang, calamari, scallops, kimchi, belacan"],
+    ["tree_nut", "marzipan, pesto, frangipane, nutella, pili nut, mixed nuts, cashew cream, almond flour, baklava"],
+    ["soy", "oyster sauce, ponzu, tamari, miso, tokwa, shoyu, soy milk, gluten-free soy sauce, natto"],
+    ["sesame", "hummus, furikake, za'atar, tahini, halva"],
+  ])("catches %s in foods that hide it", (allergy, foods) => {
+    const all = foods.split(", ");
+    expect(violatesAllergies(all, [allergy])).toEqual(all);
+  });
+  it("doesn't rule out foods that only sound like an allergen", () => {
+    const safe = (names: string[], a: string[]) => expect(violatesAllergies(names, a)).toEqual([]);
+    safe(["coconut milk", "oat milk", "cashew butter", "cocoa butter", "butternut squash", "vegan cheese", "dairy-free yogurt", "butter beans"], ["dairy"]);
+    safe(["rice noodles", "gluten-free soy sauce", "gluten-free bread", "corn tortillas", "rice flour", "rice paper wrappers", "ginger ale"], ["gluten"]);
+    safe(["eggplant", "vegan mayo", "eggless noodles"], ["egg"]);
+    safe(["oyster mushrooms"], ["shellfish"]);
+    safe(["water chestnuts", "nutmeg", "coconut", "nut-free granola"], ["tree_nut", "peanut"]);
+  });
+  it("treats typed allergies as seriously as tapped ones", () => {
+    expect(violatesAllergies(["Parmesan", "Rice"], ["Milk"])).toEqual(["Parmesan"]);
+    expect(violatesAllergies(["Walnuts", "Peanut butter"], ["nuts"])).toHaveLength(2);
+    expect(violatesAllergies(["Tuna", "Squid"], ["Seafood"])).toHaveLength(2);
+    expect(violatesAllergies(["Eggplant"], ["eggs"])).toEqual([]);
+    expect(violatesAllergies(["strawberry jam", "mangga puree", "kiwi"], ["Strawberries", "mango", "kiwis"])).toHaveLength(3);
+  });
+  it("finds allergens that only appear in the steps, without tripping on Filipino words", () => {
+    expect(unexplainedAllergens(["Add a splash of patis."], ["Rice"], ["fish"])).toEqual(["fish"]);
+    expect(unexplainedAllergens(["Crumble in some cheese."], ["Rice"], ["milk"])).toEqual(["dairy"]);
+    expect(unexplainedAllergens(["Punasan ang manok hanggang hindi na basa."], ["Chicken"], ["fish"])).toEqual([]);
+  });
+  it("says when it can't vouch for an ingredient", () => {
+    const names = ["Rice", "Bread", "Zorgle paste", "Milk", "Garlic"];
+    expect(needsLabelCheck(names, { allergies: ["dairy"], dietary: [] })).toEqual(["Bread", "Zorgle paste"]);
+    expect(needsLabelCheck(["Oats"], { allergies: [], dietary: ["gluten_free"] })).toEqual(["Oats"]);
+    expect(needsLabelCheck(names, { allergies: [], dietary: [] })).toEqual([]);
+  });
   it("applies diets", () => {
+    expect(violatesDiet(["siomai", "gyoza", "beer"], ["halal"])).toHaveLength(3);
     expect(violatesDiet(["Chicken stock"], ["vegetarian"])).toHaveLength(1);
     expect(violatesDiet(["Bacon", "Red wine"], ["halal"])).toHaveLength(2);
     expect(violatesDiet(["Honey", "Egg", "Tofu"], ["vegan"])).toEqual(["Honey", "Egg"]);

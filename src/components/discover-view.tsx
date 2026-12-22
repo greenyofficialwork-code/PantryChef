@@ -85,7 +85,7 @@ export function DiscoverView({ cookbook, recent, aiReady, stocked, autoStart, re
         {results && !busy && (
           <section className="mt-8">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3"><h2 className="text-2xl">Made for your kitchen</h2><Button variant="secondary" size="sm" onClick={go}><RefreshCw size={16} />Show me different ideas</Button></div>
-            <CardGrid>{results.map((r) => <RecipeCard key={r.id} card={r} withPhoto />)}</CardGrid>
+            <CardGrid>{results.map((r) => <RecipeCard key={r.id} card={r} />)}</CardGrid>
           </section>
         )}
       </div>

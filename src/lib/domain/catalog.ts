@@ -119,7 +119,7 @@ Green papaya|g|7|papaya,hilaw na papaya||
 Chayote|pcs|14|sayote||
 Moringa leaves|g|3|malunggay||
 Tofu|g|7|tokwa,firm tofu||soy
-Kimchi|g|60|||fish`,
+Kimchi|g|60|||fish,shellfish,animal`,
   fruits: `
 Banana|pcs|5|saging,saba||high_carb
 Mango|pcs|5|mangga||
@@ -194,8 +194,8 @@ Sesame seeds|tbsp||linga,toasted sesame seeds||sesame`,
 Soy sauce|tbsp||toyo,light soy sauce,dark soy sauce||soy,gluten
 Vinegar|tbsp||suka,white vinegar,cane vinegar,apple cider vinegar,rice vinegar||
 Fish sauce|tbsp||patis||fish,animal
-Oyster sauce|tbsp|180|||shellfish,animal,gluten
-Shrimp paste|tbsp|180|bagoong,bagoong alamang||shellfish,animal
+Oyster sauce|tbsp|180|||shellfish,animal,gluten,soy
+Shrimp paste|tbsp|180|bagoong,bagoong alamang||shellfish,fish,animal
 Tomato sauce|ml|7|marinara sauce,spaghetti sauce||
 Banana ketchup|tbsp|180|ketchup,tomato ketchup,catsup||
 Hot sauce|tsp||sriracha,tabasco||
@@ -238,7 +238,7 @@ Coconut milk|ml||gata,coconut cream,kakang gata||
 Canned tomatoes|can||crushed tomatoes,diced tomatoes||
 Tomato paste|tbsp||||
 Condensed milk|ml||sweetened condensed milk||dairy,animal
-Evaporated milk|ml||evap||dairy,animal
+Evaporated milk|ml||evap,evaporada||dairy,animal
 Canned corn|can||corn kernels,sweet corn||high_carb
 Chickpeas|can||garbanzos,garbanzo beans||
 Kidney beans|can||red beans,black beans||
@@ -247,7 +247,7 @@ Liver spread|can||liver pate||meat,pork,gluten`,
 Frozen peas|g|240|green peas,peas,gisantes||
 Mixed vegetables|g|240|frozen vegetables,frozen mixed vegetables||
 French fries|g|240|frozen fries||high_carb
-Dumplings|pcs|120|gyoza,siomai,mandu||meat,gluten
+Dumplings|pcs|120|gyoza,siomai,mandu||meat,pork,gluten,soy
 Spring roll wrapper|pcs|120|lumpia wrapper,lumpia wrappers||gluten
 Ice cream|ml|120|sorbetes||dairy,animal
 Frozen berries|g|240|||`,
@@ -262,7 +262,7 @@ Nori|pcs||seaweed||
 Coffee|g||kape||
 Tea|pcs||tsaa||
 Wine|ml|5|red wine,white wine||alcohol
-Beer|ml||||alcohol`,
+Beer|ml||||alcohol,gluten`,
 };
 
 export const slug = (s: string) =>

@@ -8,7 +8,7 @@ import type { Collection, CookingSession, PantryItem, Profile, RecipeRow } from 
 import { formatClock, formatMinutes } from "@/lib/domain/duration";
 import { matchRecipe, usableSubstitutions, type IngredientMatch } from "@/lib/domain/matching";
 import { MEAL_LABELS, TAG_LABELS } from "@/lib/domain/recipe";
-import { conflicts } from "@/lib/domain/safety";
+import { conflicts, needsLabelCheck } from "@/lib/domain/safety";
 import { formatQuantity, toUnit } from "@/lib/domain/units";
 import { timerStore } from "@/lib/timers/store";
 import { MatchBadge, RecipeImage } from "./recipe-card";
@@ -29,14 +29,16 @@ export function RecipeDetail({ recipe, imageUrl, pantry, today, profile, collect
   const [servings, setServings] = useState(session?.servings ?? data.servings);
   const [liked, setLiked] = useState(recipe.is_favorite);
   const [notes, setNotes] = useState(recipe.notes);
-  const [makePhoto, setMakePhoto] = useState(recipe.source === "ai" && aiReady);
+  const [makePhoto, setMakePhoto] = useState(false);
   const [sheet, setSheet] = useState<"collections" | "delete" | null>(null);
   const [busy, start] = useTransition();
   useEffect(() => void markViewed(recipe.id).catch(() => {}), [recipe.id]);
 
   const match = useMemo(() => matchRecipe(data, pantry, today, servings), [data, pantry, today, servings]);
   const subs = useMemo(() => usableSubstitutions(data, pantry, today, profile), [data, pantry, today, profile]);
-  const danger = conflicts(data.ingredients.map((i) => i.name), profile);
+  const names = data.ingredients.map((i) => i.name);
+  const danger = conflicts(names, profile);
+  const check = needsLabelCheck(names, profile);
 
   const save = async (patch: Parameters<typeof updateRecipe>[1], undo?: () => void) => {
     const r = await updateRecipe(recipe.id, patch);
@@ -52,7 +54,7 @@ export function RecipeDetail({ recipe, imageUrl, pantry, today, profile, collect
   return (
     <article className="mx-auto max-w-4xl space-y-9">
       <header>
-        <RecipeImage id={recipe.id} data={data} url={imageUrl} generate={makePhoto} className="aspect-3/2 rounded-[1.75rem] sm:aspect-2/1" />
+        <RecipeImage id={recipe.id} data={data} url={imageUrl} generate={makePhoto} onFail={(m) => { setMakePhoto(false); toast(m, "error"); }} className="aspect-3/2 rounded-[1.75rem] sm:aspect-2/1" />
         <div className="mt-6 flex items-start justify-between gap-4">
           <div><MatchBadge match={match} long /><h1 className="mt-3 text-4xl sm:text-5xl">{data.title}</h1></div>
           <div className="flex shrink-0">
@@ -73,6 +75,7 @@ export function RecipeDetail({ recipe, imageUrl, pantry, today, profile, collect
       </header>
 
       {danger.length > 0 && <p role="alert" className="flex gap-3 rounded-2xl bg-clay p-5 text-white"><ShieldAlert className="shrink-0" /><span><strong>This doesn&apos;t suit your profile.</strong> Your allergies or diet rule out {danger.join(", ")}.</span></p>}
+      {check.length > 0 && <p className="flex gap-3 rounded-2xl bg-honey p-5 text-honey-ink"><ShieldAlert className="shrink-0" /><span><strong>Check the label:</strong> {check.join(", ")}. PantryChef can&apos;t tell whether {check.length === 1 ? "this suits" : "these suit"} your allergies or diet.</span></p>}
 
       <section>
         <div className="flex flex-wrap items-center justify-between gap-3">

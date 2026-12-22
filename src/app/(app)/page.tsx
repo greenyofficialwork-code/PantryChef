@@ -5,7 +5,6 @@ import { ActiveTimers } from "@/components/home-parts";
 import { CardGrid, RecipeCard } from "@/components/recipe-card";
 import { ExpiryReminder } from "@/components/expiry-reminder";
 import { getCookbookCards, getPantry, getProfile, getRecipes, getSessions, getShopping, toCards } from "@/lib/data/queries";
-import { conflicts } from "@/lib/domain/safety";
 import { expiryLabel, freshness } from "@/lib/domain/expiry";
 import { rankRecipes } from "@/lib/domain/matching";
 import { getToday } from "@/lib/supabase/server";
@@ -27,7 +26,7 @@ export default async function Home() {
   const [mine, viewed, favorites] = await Promise.all([toCards(all), toCards(viewedRows), toCards(favoriteRows)]);
   const urgent = pantry.filter((p) => p.quantity > 0 && ["expired", "today", "soon"].includes(freshness(p.expires_on, today))).sort((a, b) => a.expires_on!.localeCompare(b.expires_on!));
   const opened = new Set(mine.map((m) => m.slug));
-  const safe = mine.filter((m) => !conflicts(m.data.ingredients.filter((i) => !i.optional).map((i) => i.name), profile).length);
+  const safe = mine.filter((m) => !m.conflicts.length);
   const recommended = rankRecipes([...safe, ...cookbook.filter((c) => !opened.has(c.slug))], profile).slice(0, 3);
   const toBuy = shopping.filter((s) => !s.purchased_at).length;
   const active = sessions.find((s) => s.status === "active" && s.recipe_id);

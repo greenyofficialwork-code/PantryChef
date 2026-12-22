@@ -1,7 +1,7 @@
 "use client";
 import { Clock, Heart, Users } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { openCookbookRecipe, updateRecipe } from "@/app/actions/recipes";
 import type { RecipeCardData } from "@/lib/data/types";
 import { formatMinutes } from "@/lib/domain/duration";
@@ -13,16 +13,22 @@ import { RecipeArt } from "./recipe-art";
 import { useToast } from "./toast";
 import { cx, Spinner } from "./ui";
 
-/** A recipe's picture: its photo, or an illustration while there isn't one. Can request a photo when shown. */
-export function RecipeImage({ id, data, url, generate, className }: { id: string | null; data: RecipeData; url: string | null; generate?: boolean; className?: string }) {
+/** A recipe's picture: its photo, or an illustration while there isn't one. Photos cost money, so one is only made when asked for. */
+export function RecipeImage({ id, data, url, generate, onFail, className }: { id: string | null; data: RecipeData; url: string | null; generate?: boolean; onFail?: (message: string) => void; className?: string }) {
   const [made, setMade] = useState<string | null>(null);
-  const [failed, setFailed] = useState(false);
   const src = url ?? made;
-  const wanted = Boolean(generate && id && !src && !failed);
+  const wanted = Boolean(generate && id && !src);
+  const failed = useRef(onFail);
+  useEffect(() => {
+    failed.current = onFail;
+  }, [onFail]);
   useEffect(() => {
     if (!wanted) return;
     let live = true;
-    postJson<{ url: string | null }>(`/api/recipes/${id}/image`).then((r) => live && (r.url ? setMade(r.url) : setFailed(true)), () => live && setFailed(true));
+    postJson<{ url: string | null }>(`/api/recipes/${id}/image`).then((r) => {
+      if (!r.url) throw new Error("The photo couldn't be loaded. Please try again.");
+      if (live) setMade(r.url);
+    }).catch((e: Error) => live && failed.current?.(e.message));
     return () => void (live = false);
   }, [wanted, id]);
   return (
@@ -39,7 +45,7 @@ export function MatchBadge({ match, long }: { match: RecipeMatch; long?: boolean
   return <span className={cx("inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-semibold", tone)}><span className="tabular-nums">{percent}%</span>{long && <span className="font-medium">{matchLabel(percent)}</span>}</span>;
 }
 
-export function RecipeCard({ card, withPhoto }: { card: RecipeCardData; withPhoto?: boolean }) {
+export function RecipeCard({ card }: { card: RecipeCardData }) {
   const { data, match } = card;
   const toast = useToast();
   const [opening, startOpening] = useTransition();
@@ -49,7 +55,7 @@ export function RecipeCard({ card, withPhoto }: { card: RecipeCardData; withPhot
 
   return (
     <article className="card group relative flex flex-col overflow-hidden transition-shadow hover:shadow-lift">
-      <RecipeImage id={card.id} data={data} url={card.imageUrl} generate={withPhoto} className="aspect-3/2" />
+      <RecipeImage id={card.id} data={data} url={card.imageUrl} className="aspect-3/2" />
       {card.id && (
         <button
           type="button" aria-label={`Save ${data.title} to favorites`} aria-pressed={liked}
@@ -62,6 +68,7 @@ export function RecipeCard({ card, withPhoto }: { card: RecipeCardData; withPhot
         <h3 className="text-xl">
           {card.id ? <Link href={`/recipes/${card.id}`}>{title}</Link> : <button type="button" className="text-left" disabled={opening} onClick={() => startOpening(async () => { await openCookbookRecipe(card.slug!); })}>{title}</button>}
         </h3>
+        {card.conflicts.length > 0 && <p className="mt-1.5 text-[15px] font-semibold text-clay">Not for you: contains {card.conflicts.join(", ")}.</p>}
         <p className="mt-1.5 text-[15px] text-soft">{match.percent === 100 ? "You have everything." : `Still need ${missing.slice(0, 3).join(", ")}${missing.length > 3 ? ` and ${missing.length - 3} more` : ""}.`}</p>
         {match.usesExpiring.length > 0 && <p className="mt-1 text-[15px] font-medium text-clay">Uses up your {match.usesExpiring.slice(0, 2).join(" and ").toLowerCase()}.</p>}
         <p className="mt-auto flex flex-wrap gap-x-4 gap-y-1 pt-4 text-sm text-soft">
