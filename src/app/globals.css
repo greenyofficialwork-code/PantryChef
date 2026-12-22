@@ -1,0 +1,62 @@
+@import "tailwindcss";
+
+@theme {
+  --color-paper: #f5efe3;
+  --color-card: #fdfbf6;
+  --color-sand: #e9dfcd;
+  --color-line: #ddd1bc;
+  --color-ink: #2a2a22;
+  --color-soft: #655f51;
+  --color-leaf: #44593f;
+  --color-leaf-deep: #33452f;
+  --color-sage: #dfe6d5;
+  --color-clay: #a4502f;
+  --color-blush: #f4dfd3;
+  --color-honey: #f3e2b5;
+  --color-honey-ink: #6f5210;
+  --font-display: "Young Serif", Georgia, serif;
+  --font-sans: "Figtree Variable", system-ui, sans-serif;
+  --radius-card: 1.25rem;
+  --shadow-card: 0 1px 2px rgb(70 55 30 / 0.05), 0 8px 24px -12px rgb(70 55 30 / 0.16);
+  --shadow-lift: 0 2px 4px rgb(70 55 30 / 0.06), 0 18px 40px -16px rgb(70 55 30 / 0.28);
+}
+
+@layer base {
+  html { background: var(--color-paper); color: var(--color-ink); -webkit-tap-highlight-color: transparent; }
+  body { font-family: var(--font-sans); }
+  h1, h2, h3 { font-family: var(--font-display); font-weight: 400; line-height: 1.15; text-wrap: balance; }
+  button, [role="button"], summary { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+  :focus-visible { outline: 2px solid var(--color-leaf); outline-offset: 2px; }
+  /* 16px stops iOS zooming in when a field is focused. */
+  input, select, textarea { font-size: 16px; }
+  dialog { margin: auto; }
+}
+
+@utility field {
+  width: 100%;
+  min-height: 2.875rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--color-line);
+  background: white;
+  padding: 0.625rem 0.875rem;
+  &::placeholder { color: #8b8474; }
+}
+@utility card {
+  border-radius: var(--radius-card);
+  background: var(--color-card);
+  box-shadow: var(--shadow-card);
+}
+@utility no-scrollbar { scrollbar-width: none; &::-webkit-scrollbar { display: none; } }
+@utility pb-safe { padding-bottom: max(0.5rem, env(safe-area-inset-bottom)); }
+
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+@keyframes ring { 50% { box-shadow: 0 0 0 14px rgb(164 80 47 / 0); } from { box-shadow: 0 0 0 0 rgb(164 80 47 / 0.45); } }
+@utility rise { animation: rise 0.35s cubic-bezier(0.2, 0.7, 0.3, 1) backwards; }
+@utility listening { animation: ring 1.6s ease-out infinite; }
+dialog[open] { animation: rise 0.22s ease-out; }
+dialog::backdrop { background: rgb(42 42 34 / 0.45); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
