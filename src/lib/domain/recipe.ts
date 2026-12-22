@@ -4,15 +4,17 @@ import { parseDuration } from "./duration";
 import { UNIT_KEYS } from "./units";
 import { violatesDiet } from "./safety";
 
-export const CUISINES = ["Filipino", "Korean", "Japanese", "Chinese", "Italian", "American", "International"] as const;
 export const MEALS = ["breakfast", "lunch", "dinner", "snack", "dessert"] as const;
 export const TAGS = ["healthy", "budget", "quick", "beginner", "high_protein", "vegetarian"] as const;
+export const ORIGINS = ["traditional", "regional", "adaptation", "fusion", "original"] as const;
+export const TECHNIQUES = ["boil", "simmer", "stir_fry", "fry", "bake", "roast", "steam", "grill", "braise", "no_cook"] as const;
+export type Technique = (typeof TECHNIQUES)[number];
 export const DIFFICULTIES = ["easy", "medium", "hard"] as const;
-export type Cuisine = (typeof CUISINES)[number];
 export type Meal = (typeof MEALS)[number];
 export type Tag = (typeof TAGS)[number];
 
 export const MEAL_LABELS: Record<Meal, string> = { breakfast: "Breakfast", lunch: "Lunch", dinner: "Dinner", snack: "Snacks", dessert: "Desserts" };
+export const TECHNIQUE_LABELS: Record<Technique, string> = { boil: "Boiling", simmer: "Simmering", stir_fry: "Stir-frying", fry: "Frying", bake: "Baking", roast: "Roasting", steam: "Steaming", grill: "Grilling", braise: "Braising", no_cook: "No cooking" };
 export const TAG_LABELS: Record<Tag, string> = {
   healthy: "Healthy", budget: "Budget-friendly", quick: "Quick", beginner: "Beginner-friendly", high_protein: "High-protein", vegetarian: "Vegetarian",
 };
@@ -24,7 +26,10 @@ export const TAG_LABELS: Record<Tag, string> = {
 export const recipeDraftSchema = z.object({
   title: z.string(),
   description: z.string(),
-  cuisine: z.enum(CUISINES),
+  local_title: z.string().nullable().describe("The dish's own name in its original language and script, or null if it has none"),
+  country_code: z.string().nullable().describe("ISO 3166 two-letter code of the country the dish comes from; null when unsure, shared by many countries, or invented"),
+  origin: z.enum(ORIGINS).describe("traditional: a documented dish made the usual way. regional: a known local variation. adaptation: changed to suit the pantry, diet or time. fusion: combines cuisines. original: a new idea. When unsure, use adaptation."),
+  cuisine: z.string().describe("Cuisine name in English, such as 'Thai' or 'Mexican', or 'International'"),
   meal_types: z.array(z.enum(MEALS)),
   tags: z.array(z.enum(TAGS)),
   difficulty: z.enum(DIFFICULTIES),
@@ -76,7 +81,11 @@ export type RecipeDraft = z.infer<typeof recipeDraftSchema>;
 
 export type RecipeIngredient = RecipeDraft["ingredients"][number] & { key: string };
 export type RecipeStep = RecipeDraft["steps"][number] & { number: number };
-export interface RecipeData extends Omit<RecipeDraft, "ingredients" | "steps"> {
+export interface RecipeData extends Omit<RecipeDraft, "ingredients" | "steps" | "local_title" | "country_code" | "origin"> {
+  // Missing on recipes saved before PantryChef went worldwide.
+  local_title?: string | null;
+  country_code?: string | null;
+  origin?: RecipeDraft["origin"];
   total_minutes: number;
   ingredients: RecipeIngredient[];
   steps: RecipeStep[];
@@ -154,6 +163,9 @@ export function normalizeRecipe(draft: RecipeDraft): RecipeData | null {
     ...draft,
     title,
     description: draft.description.trim(),
+    cuisine: draft.cuisine.trim().slice(0, 60) || "International",
+    local_title: draft.local_title?.trim().slice(0, 160) || null,
+    country_code: /^[A-Z]{2}$/.test(draft.country_code ?? "") ? draft.country_code : null,
     prep_minutes: prep,
     cook_minutes: cook,
     rest_minutes: rest,

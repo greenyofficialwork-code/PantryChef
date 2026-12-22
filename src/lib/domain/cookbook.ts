@@ -1,4 +1,4 @@
-import { type Cuisine, type Meal, type RecipeData, type Tag, normalizeRecipe } from "./recipe";
+import { type Meal, type RecipeData, type Tag, type Technique, normalizeRecipe } from "./recipe";
 import { toUnit } from "./units";
 
 /**
@@ -6,11 +6,17 @@ import { toUnit } from "./units";
  * normalisation, matching, timers and voice control as generated ones.
  */
 type StepSpec = [title: string, instruction: string, extra?: { label?: string; temp?: string; safe?: string; cue?: string }];
-interface Spec {
+export interface Spec {
   slug: string;
   title: string;
   about: string;
-  cuisine: Cuisine;
+  cuisine: string;
+  /** ISO country the dish comes from, and its name there. */
+  country?: string;
+  local?: string;
+  technique?: Technique[];
+  /** Where the dish sits in everyday life, in our own words. */
+  culture?: string;
   meals: Meal[];
   tags?: Tag[];
   level: "easy" | "medium" | "hard";
@@ -264,10 +270,10 @@ export interface CookbookRecipe {
   data: RecipeData;
 }
 
-export const COOKBOOK: CookbookRecipe[] = SPECS.map((s) => {
+export function buildRecipe(s: Spec): CookbookRecipe {
   const ingredients = s.needs.map(parseNeed);
   const data = normalizeRecipe({
-    title: s.title, description: s.about, cuisine: s.cuisine, meal_types: s.meals, tags: s.tags ?? [], difficulty: s.level,
+    title: s.title, description: s.about, cuisine: s.cuisine, local_title: s.local ?? null, country_code: s.country ?? null, origin: "adaptation", meal_types: s.meals, tags: s.tags ?? [], difficulty: s.level,
     prep_minutes: s.time[0], cook_minutes: s.time[1], rest_minutes: s.time[2], servings: s.serves,
     ingredients,
     substitutions: (s.swaps ?? []).map(([ingredient, substitute, ratio, effect]) => ({ ingredient, substitute, ratio, effect })),
@@ -281,4 +287,7 @@ export const COOKBOOK: CookbookRecipe[] = SPECS.map((s) => {
   if (!data) throw new Error(`Cookbook recipe "${s.slug}" is invalid`);
   for (const step of data.steps) step.estimated_seconds = step.timer_seconds ?? 120;
   return { slug: s.slug, data };
-});
+}
+
+export const COOKBOOK_SPECS = SPECS;
+export const COOKBOOK: CookbookRecipe[] = SPECS.map(buildRecipe);

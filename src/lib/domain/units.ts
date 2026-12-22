@@ -1,5 +1,6 @@
 /** Units, conversion and human-friendly quantity formatting. */
 export const UNITS = {
+  mg: { label: "mg", dim: "mass", factor: 0.001 },
   g: { label: "g", dim: "mass", factor: 1 },
   kg: { label: "kg", dim: "mass", factor: 1000 },
   oz: { label: "oz", dim: "mass", factor: 28.3495 },
@@ -9,6 +10,7 @@ export const UNITS = {
   tsp: { label: "tsp", dim: "volume", factor: 5 },
   tbsp: { label: "tbsp", dim: "volume", factor: 15 },
   cup: { label: "cup", dim: "volume", factor: 240 },
+  floz: { label: "fl oz", dim: "volume", factor: 29.5735 },
   pcs: { label: "pc", dim: "pcs", factor: 1 },
   clove: { label: "clove", dim: "clove", factor: 1 },
   head: { label: "head", dim: "head", factor: 1 },
@@ -23,6 +25,7 @@ export type Unit = keyof typeof UNITS;
 export const UNIT_KEYS = Object.keys(UNITS) as [Unit, ...Unit[]];
 
 const ALIASES: Record<string, Unit> = {
+  milligram: "mg", milligrams: "mg", "fluid ounce": "floz", "fluid ounces": "floz", "fl oz": "floz", kilograms: "kg", tbs: "tbsp",
   gram: "g", grams: "g", kilo: "kg", kilos: "kg", kilogram: "kg", ounce: "oz", ounces: "oz", pound: "lb", pounds: "lb",
   milliliter: "ml", milliliters: "ml", liter: "l", liters: "l", litre: "l", teaspoon: "tsp", teaspoons: "tsp",
   tablespoon: "tbsp", tablespoons: "tbsp", cups: "cup", piece: "pcs", pieces: "pcs", pc: "pcs", cloves: "clove",
@@ -46,8 +49,14 @@ const GRAMS_PER: Record<string, Partial<Record<string, number>>> = {
   cheese: { volume: 0.45 }, parmesan: { volume: 0.4 }, mozzarella: { volume: 0.45 }, breadcrumbs: { volume: 0.45 }, salt: { volume: 1.2 },
   milk: { volume: 1.03 }, "soy sauce": { volume: 1.15 }, honey: { volume: 1.4 }, yogurt: { volume: 1.03 }, "peanut butter": { volume: 1.08 },
   "frozen peas": { volume: 0.6 }, "mung beans": { volume: 0.85 }, cabbage: { head: 900, pcs: 900 }, "napa cabbage": { head: 1000, pcs: 1000 },
+  "masa harina": { volume: 0.48 }, masarepa: { volume: 0.63 }, cornmeal: { volume: 0.65 }, semolina: { volume: 0.7 }, "rice flour": { volume: 0.66 }, "cocoa powder": { volume: 0.42 },
+  bulgur: { volume: 0.75 }, couscous: { volume: 0.75 }, quinoa: { volume: 0.72 }, "red lentils": { volume: 0.8 }, "brown lentils": { volume: 0.8 }, "arborio rice": { volume: 0.83 }, "basmati rice": { volume: 0.77 },
+  "shredded coconut": { volume: 0.36 }, breadcrumb: { volume: 0.45 }, raisins: { volume: 0.62 }, almonds: { volume: 0.6 }, walnuts: { volume: 0.42 }, peanuts: { volume: 0.6 }, "golden syrup": { volume: 1.4 }, tahini: { volume: 1 },
+  "tomato paste": { volume: 1.08 }, ghee: { volume: 0.9 }, "sour cream": { volume: 0.97 }, ricotta: { volume: 1 }, plantain: { pcs: 180 }, leek: { pcs: 150 }, shallot: { pcs: 25 }, beet: { pcs: 110 },
   broccoli: { head: 350, pcs: 350 }, tofu: { pcs: 300, pack: 300 },
 };
+
+export const densityOf = (key: string) => GRAMS_PER[key]?.volume ?? null;
 
 /** Convert, or return null when the two units can't be compared for this ingredient. */
 export function convert(quantity: number, from: Unit, to: Unit, key = ""): number | null {
@@ -81,7 +90,7 @@ export function formatQuantity(quantity: number | null | undefined, unit: string
   let q = quantity;
   if (u === "g" && q >= 1000) [q, u] = [q / 1000, "kg"];
   else if (u === "ml" && q >= 1000) [q, u] = [q / 1000, "l"];
-  const metric = u !== null && ["g", "kg", "ml", "l"].includes(u);
+  const metric = u !== null && ["mg", "g", "kg", "ml", "l"].includes(u);
   const kiloLike = u === "kg" || u === "l";
   const n = kiloLike ? String(Math.round(q * 100) / 100) : formatNumber(q, metric);
   if (!u) return n;

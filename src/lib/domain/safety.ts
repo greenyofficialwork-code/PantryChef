@@ -1,4 +1,4 @@
-import { ALLERGENS, type Allergen, type Trait, getCatalogItem, ingredientKey, resolveIngredient, slug } from "./catalog";
+import { ALLERGENS, foreignMatches, type Allergen, type Trait, getCatalogItem, ingredientKey, resolveIngredient, slug } from "./catalog";
 
 /**
  * Deterministic allergy and diet checks. The AI is told about restrictions, but we never rely on it:
@@ -38,7 +38,7 @@ const WORDS: [Trait, RegExp][] = [
   ["shellfish", /\b(shellfish|shrimps?|prawns?|crabs?|lobsters?|langoustines?|squid|calamari|pusit|cuttlefish|octopus|clams?|cockles?|mussels?|tahong|oysters?|scallops?|abalone|whelks?|escargot|snails?|hipon|bagoong|alamang|crayfish|crawfish|krill|scampi|belacan|surimi|kani|xo sauce)\b/],
   ["dairy", /\b(milk|buttermilk|cheese|cheesecake|butter|cream|creme|yogh?urt|ghee|whey|casein|caseinate|curds?|kefir|paneer|halloumi|feta|ricotta|mascarpone|brie|camembert|gouda|cheddar|gruyere|provolone|pecorino|parmigiano|keso|gatas|evaporada|condensada|custard|flan|bechamel|alfredo|parmesan|mozzarella|pesto|ranch|caesar|tzatziki|raita|lassi|dulce de leche|yema|pastillas|white chocolate|milk chocolate)\b/],
   ["egg", /\b(eggs?|itlog|balut|penoy|mayonnaise|mayo|aioli|meringues?|albumen|flan|custard|tartare? sauce|caesar|hollandaise|bearnaise|carbonara|brioche|eggnog|tortang|macarons?|yema|pancake mix|pancakes?|waffles?)\b/],
-  ["gluten", /\b(wheat|flour|bread|breadcrumbs|panko|noodles?|pasta|spaghetti|macaroni|lasagn[ae]|penne|couscous|bulgur|barley|rye|spelt|farro|kamut|triticale|malt|seitan|semolina|soy sauce|toyo|ponzu|teriyaki|hoisin|crackers?|buns?|bagels?|baguettes?|brioche|croissants?|croutons?|naan|pita|roti|chapati|pancakes?|pancake mix|waffles?|pizza|tortillas?|udon|ramen|soba|miki|misua|mami|lomi|wrappers?|gyoza|siomai|cakes?|cookies?|biscuits?|pastry|phyllo|filo|tempura|bechamel|beer|ale|lager|surimi|kani)\b/],
+  ["gluten", /\b(wheat|flour|bread|flatbreads?|injera|breadcrumbs|panko|noodles?|pasta|spaghetti|macaroni|lasagn[ae]|penne|couscous|bulgur|barley|rye|spelt|farro|kamut|triticale|malt|seitan|semolina|soy sauce|toyo|ponzu|teriyaki|hoisin|crackers?|buns?|bagels?|baguettes?|brioche|croissants?|croutons?|naan|pita|roti|chapati|pancakes?|pancake mix|waffles?|pizza|tortillas?|udon|ramen|soba|miki|misua|mami|lomi|wrappers?|gyoza|siomai|cakes?|cookies?|biscuits?|pastry|phyllo|filo|tempura|bechamel|beer|ale|lager|surimi|kani)\b/],
   ["peanut", /\b(peanuts?|groundnuts?|mani|satay|kare kare|nuts?|nut mix)\b/],
   ["tree_nut", /\b(almonds?|cashews?|walnuts?|pecans?|pistachios?|hazelnuts?|macadamias?|chestnuts?|brazil nuts?|pili|pine nuts?|nutella|praline|kasuy|nuts?|marzipan|frangipane|amaretti|nougat|gianduja|baklava|pesto|dukkah|romesco)\b/],
   ["soy", /\b(soy|soya|soybeans?|tofu|tokwa|tempeh|edamame|miso|natto|taho|toyo|tausi|teriyaki|tamari|shoyu|ponzu|hoisin|yuba|doenjang|doubanjiang|ssamjang|black bean sauce|liquid aminos|textured vegetable protein|tvp)\b/],
@@ -71,6 +71,7 @@ export function traitsOf(name: string): Set<Trait> {
   const text = slug(name);
   const rest = simplify(text);
   const traits = new Set(WORDS.filter(([, re]) => re.test(rest)).map(([t]) => t));
+  for (const item of foreignMatches(name)) item.traits.forEach((t) => traits.add(t));
   for (const [re, out] of CLAIMS) if (re.test(text)) out.forEach((t) => traits.delete(t));
   return traits;
 }
