@@ -1,2 +1,137 @@
 # PantryChef
-cooking Buddy
+
+An AI kitchen assistant. It keeps track of what's in your pantry, suggests recipes you can cook with it, and guides you through them hands-free in English, Filipino or Taglish, with accurate timers.
+
+Built with Next.js 16, React 19, TypeScript, Tailwind CSS 4, Supabase (Postgres, Auth, Storage) and the OpenAI API.
+
+## Set up
+
+You need Node 22 or later, a [Supabase](https://supabase.com) project and, for the AI features, an [OpenAI API key](https://platform.openai.com).
+
+### 1. Install
+
+```bash
+npm install
+```
+
+```bash
+cp .env.example .env.local
+```
+
+### 2. Connect Supabase
+
+1. Create a project. Copy its URL and **publishable** key into `.env.local`. The app never needs a secret or `service_role` key.
+2. Create the tables, access policies and storage bucket. Either paste `supabase/migrations/20261222000000_init.sql` into the dashboard's SQL editor and run it, or use the CLI:
+
+   ```bash
+   npx supabase link --project-ref YOUR_PROJECT_REF
+   ```
+
+   ```bash
+   npx supabase db push
+   ```
+
+3. In **Authentication > URL Configuration**, set the Site URL to your app's address and add `https://YOUR_DOMAIN/**` to the redirect URLs. Add `http://localhost:3000/**` for development.
+4. In **Authentication > Emails**, change the links in two templates. The default links only work in the browser that asked for them; these work on any device.
+
+   Confirm signup:
+
+   ```html
+   <a href="{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=email&next=/profile?welcome=1">Confirm your email</a>
+   ```
+
+   Reset password:
+
+   ```html
+   <a href="{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=recovery&next=/reset-password">Choose a new password</a>
+   ```
+
+5. Before real people sign up, connect your own email provider under **Authentication > Emails > SMTP Settings**. Supabase's built-in sender is for testing and is heavily limited.
+6. In **Authentication**, set the minimum password length to 8 to match the app.
+
+### 3. Connect OpenAI
+
+Set `OPENAI_API_KEY`. It is only read on the server. Without it the app still works: pantry, shopping list, the built-in cookbook, cooking mode, timers and on-device voice commands. The AI features say they aren't connected.
+
+| Variable | Used for | Default |
+| --- | --- | --- |
+| `OPENAI_MODEL` | Recipes, photo recognition, assistant | `gpt-6.2-sol` |
+| `OPENAI_FAST_MODEL` | Questions while cooking | same as `OPENAI_MODEL` |
+| `OPENAI_IMAGE_MODEL` | Dish photos | `gpt-image-2.6-flare` |
+| `OPENAI_TRANSCRIBE_MODEL` | Voice where the browser can't recognise speech | `gpt-transcribe` |
+| `OPENAI_REASONING_EFFORT` | `none`, `low`, `medium` or `high`; empty to leave it out | `low` |
+
+**Check these names against [OpenAI's model list](https://developers.openai.com/api/docs/models) and your account.** They come from the OpenAI SDK and have not been tried against the live API. If one isn't available, AI requests fail with a general message and the server log shows a line like `[ai] ... status=404 code=model_not_found`.
+
+Each person has daily limits, set in `src/lib/ai/index.ts` and enforced in the database. Also set a spending limit in your OpenAI account.
+
+### 4. Run
+
+```bash
+npm run dev
+```
+
+Open http://localhost:3000. Voice, camera and notifications need HTTPS or `localhost`.
+
+## Deploy to Vercel
+
+1. Import the repository in Vercel.
+2. Add the variables from `.env.example`. Set `NEXT_PUBLIC_SITE_URL` to the production address. `NEXT_PUBLIC_*` values are built in, so redeploy after changing one.
+3. Deploy, then update the Site URL and redirect URLs in Supabase.
+4. Sign up with a real address, confirm it, reset the password, generate a recipe, scan a photo, and try the microphone on a phone.
+
+Recipe generation allows up to 240 seconds per request (`maxDuration` in `src/app/api`). Lower it if your plan's limit is shorter. Any host that runs Node also works: `npm run build`, then `npm start`.
+
+## Test
+
+```bash
+npm run typecheck
+```
+
+```bash
+npm run lint
+```
+
+```bash
+npm test
+```
+
+The database and browser tests create accounts, so they need a **local** Supabase (Docker required). Start it, and put the URL and publishable key it prints in `.env.local`:
+
+```bash
+npx supabase start
+```
+
+```bash
+npm run test:integration
+```
+
+```bash
+npx playwright install chromium
+```
+
+```bash
+npm run build
+```
+
+```bash
+npm run test:e2e
+```
+
+The browser tests use a mock OpenAI (`tests/e2e/mock-openai.mjs`), so they cost nothing. They don't show how good real answers are.
+
+## How it works
+
+- **The app does the checking, not the model.** Match percentages, missing ingredients, unit conversion, allergies, expiry and timers are ordinary tested code in `src/lib/domain` and `src/lib/timers`. AI output is validated against a schema and then screened: recipes that conflict with an allergy or diet are discarded, and expired food is never sent.
+- **Voice.** Commands are understood on the device first (`src/lib/voice`). Only what that can't handle goes to the AI, which can only return the same fixed set of commands. The microphone is off until you tap it, and recordings are never stored.
+- **Privacy.** Row level security limits every table and photo to its owner. Photos live in a private bucket behind short-lived links. OpenAI requests are sent with `store: false`.
+- **Another AI provider.** Implement `AIProvider` in `src/lib/ai/types.ts` and return it from `aiFor`.
+
+## What browsers don't allow
+
+- **Timers in the background.** The remaining time is always right, because it comes from the clock. The alarm can be late or silent if the phone is locked or the browser suspends the page. Cooking mode keeps the screen on where supported.
+- **Reminders.** Expiry reminders appear when you open the app. There are no push notifications while it's closed.
+- **Speech recognition.** Some browsers, such as Chrome, send speech to their own servers. Others have none; there the app records after a tap and transcribes through OpenAI. Filipino voices depend on the device.
+- **Offline.** Opening pages needs a connection. Timers already on screen keep running.
+
+Allergy screening, food safety notes and nutrition figures are aids, not guarantees. Always check labels.
