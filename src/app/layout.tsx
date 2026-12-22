@@ -3,6 +3,9 @@ import "@fontsource/young-serif";
 import "@fontsource-variable/figtree";
 import "./globals.css";
 import { ClientSetup } from "@/components/client-setup";
+import { I18nProvider } from "@/components/i18n";
+import { languageOf } from "@/lib/i18n/languages";
+import { getLang, getMessages } from "@/lib/i18n/server";
 import { ToastProvider } from "@/components/toast";
 
 export const metadata: Metadata = {
@@ -14,11 +17,12 @@ export const metadata: Metadata = {
 };
 export const viewport: Viewport = { themeColor: "#f5efe3", width: "device-width", initialScale: 1, viewportFit: "cover" };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const [lang, messages] = await Promise.all([getLang(), getMessages()]);
   return (
-    <html lang="en">
+    <html lang={lang === "taglish" ? "fil" : lang} dir={languageOf(lang).rtl ? "rtl" : "ltr"}>
       <body className="min-h-dvh antialiased">
-        <ToastProvider>{children}</ToastProvider>
+        <I18nProvider lang={lang} messages={messages}><ToastProvider>{children}</ToastProvider></I18nProvider>
         <ClientSetup />
       </body>
     </html>

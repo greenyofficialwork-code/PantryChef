@@ -14,6 +14,7 @@ export type Meal = (typeof MEALS)[number];
 export type Tag = (typeof TAGS)[number];
 
 export const MEAL_LABELS: Record<Meal, string> = { breakfast: "Breakfast", lunch: "Lunch", dinner: "Dinner", snack: "Snacks", dessert: "Desserts" };
+export const LEVELS = { easy: "Easy", medium: "Medium", hard: "Hard" } as const;
 export const TECHNIQUE_LABELS: Record<Technique, string> = { boil: "Boiling", simmer: "Simmering", stir_fry: "Stir-frying", fry: "Frying", bake: "Baking", roast: "Roasting", steam: "Steaming", grill: "Grilling", braise: "Braising", no_cook: "No cooking" };
 export const TAG_LABELS: Record<Tag, string> = {
   healthy: "Healthy", budget: "Budget-friendly", quick: "Quick", beginner: "Beginner-friendly", high_protein: "High-protein", vegetarian: "Vegetarian",
@@ -86,6 +87,8 @@ export interface RecipeData extends Omit<RecipeDraft, "ingredients" | "steps" | 
   local_title?: string | null;
   country_code?: string | null;
   origin?: RecipeDraft["origin"];
+  /** Language the text is written in; English when missing. */
+  lang?: string;
   total_minutes: number;
   ingredients: RecipeIngredient[];
   steps: RecipeStep[];

@@ -27,6 +27,7 @@ test("signed-out visitors can't reach the API, and login won't redirect off-site
 test("preferences persist and allergies change what is suggested", async ({ page }) => {
   await signUp(page);
   await page.goto("/discover");
+  await page.getByLabel("Country").selectOption("PH");
   await expect(page.getByRole("button", { name: "Sinigang na Hipon" })).toBeVisible();
   await page.goto("/profile");
   await page.getByRole("button", { name: "Shellfish" }).click();
@@ -34,11 +35,11 @@ test("preferences persist and allergies change what is suggested", async ({ page
   await page.getByRole("button", { name: "Add", exact: true }).click();
   await page.getByLabel("Language").selectOption("taglish");
   await page.getByRole("button", { name: "Save profile" }).click();
-  await expect(page.getByText("Profile saved.")).toBeVisible();
+  await expect(page.getByText("Na-save ang profile.")).toBeVisible();
   await page.reload();
-  await expect(page.getByRole("button", { name: "Shellfish" })).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByLabel("Language")).toHaveValue("taglish");
-  await page.goto("/discover");
+  await expect(page.getByRole("button", { name: "Hipon, alimango at kabibe" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByLabel("Wika")).toHaveValue("taglish");
+  await page.goto("/discover?country=PH");
   await expect(page.getByRole("button", { name: "Chicken Adobo" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Sinigang na Hipon" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Mango Yogurt Cups" })).toHaveCount(0);

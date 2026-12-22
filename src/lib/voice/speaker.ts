@@ -23,8 +23,8 @@ interface State {
 }
 const SERVER: State = { supported: false, status: "idle", prefs: DEFAULTS, voices: [] };
 let state: State = SERVER;
-let queue: string[] = [];
-let lang = "en-US";
+/** Sentences still to be read, each with the language to read it in. */
+let queue: { text: string; lang: string }[] = [];
 /** Increases with every new utterance, so late callbacks from a cancelled one are ignored. */
 let run = 0;
 let ready = false;
@@ -50,7 +50,7 @@ function setup() {
   speechSynthesis.addEventListener?.("voiceschanged", load);
 }
 
-function chooseVoice() {
+function chooseVoice(lang: string) {
   const chosen = state.voices.find((v) => v.voiceURI === state.prefs.voiceURI);
   const base = lang.slice(0, 3).replace("-", "");
   const matches = (v: SpeechSynthesisVoice) => v.lang.toLowerCase().startsWith(base) || (base === "fil" && v.lang.toLowerCase().startsWith("tl"));
@@ -62,13 +62,13 @@ function chooseVoice() {
 function speakNext(id: number) {
   if (id !== run) return;
   if (!queue.length) return set({ status: "idle" });
-  const u = new SpeechSynthesisUtterance(queue[0]);
-  const voice = chooseVoice();
+  const u = new SpeechSynthesisUtterance(queue[0].text);
+  const voice = chooseVoice(queue[0].lang);
   if (voice) u.voice = voice;
-  u.lang = voice?.lang ?? lang;
+  u.lang = voice?.lang ?? queue[0].lang;
   u.rate = state.prefs.rate;
   // Some browsers drop the end event. Don't let that leave the microphone muted for good.
-  const guard = setTimeout(next, 4000 + (queue[0].length * 110) / state.prefs.rate);
+  const guard = setTimeout(next, 4000 + (queue[0].text.length * (/[\u0e00-\u0e7f\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/.test(queue[0].text) ? 280 : 110)) / state.prefs.rate);
   function next() {
     clearTimeout(guard);
     if (id !== run) return;
@@ -81,13 +81,13 @@ function speakNext(id: number) {
 }
 
 export const speaker = {
-  say(text: string) {
+  /** `lang` is a speech code such as "es-ES". Without it, English or Filipino is worked out from the words. */
+  say(text: string, lang?: string, then?: { text: string; lang?: string }) {
     setup();
-    if (!canSpeak() || !state.prefs.enabled || !text.trim()) return;
+    if (!canSpeak() || !state.prefs.enabled || !(text + (then?.text ?? "")).trim()) return;
     speechSynthesis.cancel();
     run++;
-    lang = soundsFilipino(text) && filipinoWords(text) >= 2 ? "fil-PH" : "en-US";
-    queue = text.replace(/°C/g, " degrees Celsius").replace(/°F/g, " degrees Fahrenheit").match(/[^.!?]+(?:[.!?]+(?=\s|$)|\.(?=\d)|$)/g)?.map((s) => s.trim()).filter(Boolean) ?? [text];
+    queue = [...sentences(text, lang), ...(then ? sentences(then.text, then.lang) : [])];
     set({ status: "speaking" });
     speakNext(run);
   },
@@ -121,6 +121,11 @@ export const speaker = {
   get: () => (setup(), state),
 };
 
+function sentences(text: string, code?: string) {
+  const lang = code ?? (soundsFilipino(text) && filipinoWords(text) >= 2 ? "fil-PH" : "en-US");
+  const plain = /^(en|fil)/.test(lang) ? text.replace(/°C/g, " degrees Celsius").replace(/°F/g, " degrees Fahrenheit") : text;
+  return (plain.match(/[^.!?。！？।؟]+(?:[。！？।؟]+|[.!?]+(?=\s|$)|\.(?=\d)|$)/g) ?? [plain]).map((s) => ({ text: s.trim(), lang })).filter((s) => s.text);
+}
 const filipinoWords = (t: string) => (t.toLowerCase().match(/\b(ang|ng|mga|na|sa|mo|yung|hanggang|ilagay|lutuin|pakuluan|haluin|ka|pa|ito|nang)\b/g) ?? []).length;
 
 export const useSpeaker = () =>

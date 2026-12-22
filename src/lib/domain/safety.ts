@@ -103,13 +103,34 @@ const TYPED: [RegExp, Allergen[]][] = [
   [/^(soy|soya|soybeans?|soy sauce|toyo)$/, ["soy"]],
   [/^(sesame seeds?|linga)$/, ["sesame"]],
 ];
+/** The same, in the app's other languages, for the words that name a whole group rather than one food. */
+const TYPED_ABROAD: [string, Allergen[]][] = [
+  ["lactosa|lacteos|lactose|laitages|produits laitiers|lait|laktose|milchprodukte|milch|lattosio|latticini|latte|laticinios|leite|leche|susu|produk susu|乳製品|牛乳|유제품|우유|乳制品|牛奶|الألبان|الحليب|حليب|दूध|डेयरी|นม|sữa", ["dairy"]],
+  ["huevo|huevos|oeuf|oeufs|ei|eier|uovo|uova|ovo|ovos|telur|卵|たまご|달걀|계란|蛋|鸡蛋|البيض|بيض|अंडा|अंडे|ไข่|trứng", ["egg"]],
+  ["trigo|ble|froment|weizen|grano|frumento|gandum|terigu|小麦|밀|밀가루|القمح|قمح|गेहूँ|गेहूं|ข้าวสาลี|lúa mì|bột mì|麸质|グルテン|글루텐|غلوتين|ग्लूटेन|กลูเตน", ["gluten"]],
+  ["frutos secos|nueces|noix|fruits a coque|nusse|nuss|schalenfruchte|frutta a guscio|noci|castanhas|nozes|kacang|ナッツ|木の実|견과류|坚果|树坚果|المكسرات|مكسرات|मेवे|नट्स|ถั่ว|các loại hạt|hạt", ["tree_nut", "peanut"]],
+  ["cacahuete|cacahuetes|cacahuate|cacahuates|mani|arachide|arachides|cacahuete|erdnuss|erdnusse|arachidi|amendoim|kacang tanah|ピーナッツ|落花生|땅콩|花生|الفول السوداني|मूँगफली|मूंगफली|ถั่วลิสง|đậu phộng|lạc", ["peanut"]],
+  ["pescado|pez|poisson|fisch|pesce|peixe|ikan|魚|생선|鱼|السمك|سمك|मछली|ปลา|cá", ["fish"]],
+  ["fruits de mer|meeresfruchte|frutti di mare|frutos do mar|makanan laut|シーフード|魚介|해산물|海鲜|المأكولات البحرية|समुद्री भोजन|อาหารทะเล|hải sản", ["fish", "shellfish"]],
+  ["mariscos|marisco|crustaces|coquillages|crevette|crevettes|krebstiere|weichtiere|schalentiere|garnelen|crostacei|molluschi|gamberi|gambas|camaron|camarones|crustaceos|camarao|udang|kepiting|kerang|えび|エビ|海老|かに|カニ|甲殻類|貝類|새우|게|갑각류|조개|虾|蟹|贝类|甲壳类|القشريات|الروبيان|جمبري|झींगा|केकड़ा|กุ้ง|ปู|หอย|tôm|cua", ["shellfish"]],
+  ["soja|soia|kedelai|大豆|대두|콩|الصويا|सोया|ถั่วเหลือง|đậu nành", ["soy"]],
+  ["sesamo|sesame|sesam|gergelim|wijen|ごま|ゴマ|참깨|깨|芝麻|السمسم|तिल|งา|mè|vừng", ["sesame"]],
+];
+const ABROAD = new Map<string, Set<Allergen>>();
+for (const [list, allergens] of TYPED_ABROAD) for (const w of list.split("|")) ABROAD.set(slug(w), new Set([...(ABROAD.get(slug(w)) ?? []), ...allergens]));
+function typedAllergens(a: string): Allergen[] | undefined {
+  // "Cacahuetes" and "ピーナッツ" are known names of peanut, so they mean what "peanut" means.
+  const names = [slug(a), slug(resolveIngredient(a)?.name ?? "")];
+  const found = [...names.flatMap((n) => TYPED.find(([re]) => re.test(n))?.[1] ?? []), ...(ABROAD.get(names[0]) ?? [])];
+  return found.length ? [...new Set(found)] : undefined;
+}
 function readAllergies(allergies: string[]) {
   const known = new Set<Allergen>();
   const other: string[] = [];
   for (const a of allergies) {
-    const typed = TYPED.find(([re]) => re.test(slug(a)));
+    const typed = typedAllergens(a);
     if ((ALLERGEN_KEYS as string[]).includes(a)) known.add(a as Allergen);
-    else if (typed) typed[1].forEach((t) => known.add(t));
+    else if (typed) typed.forEach((t) => known.add(t));
     else if (slug(a)) other.push(a);
   }
   return { known, other };

@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:integration": "vitest run --config vitest.integration.config.mts",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "translate": "node scripts/translate-ui.mjs"
   },
   "dependencies": {
     "@fontsource-variable/figtree": "^5.3.1",

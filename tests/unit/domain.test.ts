@@ -193,7 +193,7 @@ describe("allergies and diets", () => {
 
 describe("recipe normalisation", () => {
   const draft = (patch: Partial<RecipeDraft> = {}): RecipeDraft => ({
-    title: " Test ", description: "d", cuisine: "Filipino", meal_types: ["dinner", "dinner"], tags: ["vegetarian", "quick"], difficulty: "easy", prep_minutes: 10, cook_minutes: 40, rest_minutes: 0, servings: 2,
+    title: " Test ", description: "d", local_title: null, country_code: null, origin: "adaptation", cuisine: "Filipino", meal_types: ["dinner", "dinner"], tags: ["vegetarian", "quick"], difficulty: "easy", prep_minutes: 10, cook_minutes: 40, rest_minutes: 0, servings: 2,
     ingredients: [{ name: "Chicken", quantity: 300, unit: "g", preparation: null, optional: false }, { name: "Garlic", quantity: 2, unit: "clove", preparation: null, optional: false }, { name: "bawang", quantity: 3, unit: "clove", preparation: null, optional: false }],
     substitutions: [{ ingredient: "Vinegar", substitute: "Lemon", ratio: null, effect: "x" }],
     steps: [

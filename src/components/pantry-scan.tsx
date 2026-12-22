@@ -1,4 +1,5 @@
 "use client";
+import { useT } from "@/components/i18n";
 import { Camera } from "lucide-react";
 import { useState } from "react";
 import { addPantryItems } from "@/app/actions/pantry";
@@ -16,6 +17,7 @@ type Row = Detection & { id: number; keep: boolean; amount: string };
 const SURE = 0.75;
 
 export function PantryScan({ aiReady, today, onClose, onManual }: { aiReady: boolean; today: string; onClose: () => void; onManual: () => void }) {
+  const t = useT();
   const toast = useToast();
   const [preview, setPreview] = useState<string | null>(null);
   const [rows, setRows] = useState<Row[] | null>(null);
@@ -53,38 +55,38 @@ export function PantryScan({ aiReady, today, onClose, onManual }: { aiReady: boo
   };
 
   return (
-    <Sheet title="Scan a photo" onClose={onClose}>
+    <Sheet title={t("Scan a photo")} onClose={onClose}>
       {!aiReady ? (
-        <div className="space-y-4"><p className="text-soft">Photo recognition needs the AI connection, which isn&apos;t set up yet. You can still add ingredients by hand.</p><Button onClick={onManual}>Add by hand</Button></div>
+        <div className="space-y-4"><p className="text-soft">{t("Photo recognition needs the AI connection, which isn't set up yet. You can still add ingredients by hand.")}</p><Button onClick={onManual}>{t("Add by hand")}</Button></div>
       ) : (
         <div className="space-y-4">
-          {preview && <Photo src={preview} alt="Your photo" className="max-h-56 w-full rounded-2xl object-cover" />}
-          {busy && !rows && <p role="status" className="flex items-center justify-center gap-3 py-4"><Spinner />Looking for ingredients…</p>}
+          {preview && <Photo src={preview} alt={t("Your photo")} className="max-h-56 w-full rounded-2xl object-cover" />}
+          {busy && !rows && <p role="status" className="flex items-center justify-center gap-3 py-4"><Spinner />{t("Looking for ingredients…")}</p>}
           {error && <p role="alert" className="rounded-xl bg-blush px-4 py-3">{error}</p>}
-          {rows?.length === 0 && <p className="text-soft">I couldn&apos;t spot any ingredients. Try a brighter photo with labels facing the camera.</p>}
+          {rows?.length === 0 && <p className="text-soft">{t("I couldn't spot any ingredients. Try a brighter photo with labels facing the camera.")}</p>}
           {rows && rows.length > 0 && (
             <>
-              <p className="text-soft">Check the list before saving. I&apos;ve left the ones I&apos;m unsure about unticked. Expiration dates are typical estimates you can edit later.</p>
+              <p className="text-soft">{t("Check the list before saving. I've left the ones I'm unsure about unticked. Expiration dates are typical estimates you can edit later.")}</p>
               <ul className="divide-y divide-line">
                 {rows.map((r) => (
                   <li key={r.id} className="py-3">
                     <div className="flex items-center gap-3">
-                      <input type="checkbox" className="size-5 shrink-0 accent-leaf" checked={r.keep} onChange={(e) => patch(r.id, { keep: e.target.checked })} aria-label={`Add ${r.name}`} />
-                      <input className="field min-w-0 flex-1" value={r.name} maxLength={80} aria-label="Ingredient name" onChange={(e) => patch(r.id, { name: e.target.value })} />
-                      <input className="field w-20" type="number" min={0} step="any" inputMode="decimal" value={r.amount} aria-label={`Amount of ${r.name}`} onChange={(e) => patch(r.id, { amount: e.target.value })} />
-                      <select className="field w-20 px-2" value={r.unit} aria-label={`Unit for ${r.name}`} onChange={(e) => patch(r.id, { unit: e.target.value as Unit })}>{UNIT_KEYS.map((u) => <option key={u} value={u}>{UNITS[u].label}</option>)}</select>
+                      <input type="checkbox" className="size-5 shrink-0 accent-leaf" checked={r.keep} onChange={(e) => patch(r.id, { keep: e.target.checked })} aria-label={t("Add {name}", { name: r.name })} />
+                      <input className="field min-w-0 flex-1" value={r.name} maxLength={80} aria-label={t("Ingredient name")} onChange={(e) => patch(r.id, { name: e.target.value })} />
+                      <input className="field w-20" type="number" min={0} step="any" inputMode="decimal" value={r.amount} aria-label={t("Amount of {name}", { name: r.name })} onChange={(e) => patch(r.id, { amount: e.target.value })} />
+                      <select className="field w-20 px-2" value={r.unit} aria-label={t("Unit for {name}", { name: r.name })} onChange={(e) => patch(r.id, { unit: e.target.value as Unit })}>{UNIT_KEYS.map((u) => <option key={u} value={u}>{UNITS[u].label}</option>)}</select>
                     </div>
-                    <p className={cx("mt-1 pl-8 text-sm", r.confidence >= SURE ? "text-soft" : "font-medium text-clay")}>{CATEGORIES[r.category]}, {r.confidence >= SURE ? "looks right" : "not sure, please check"} ({Math.round(r.confidence * 100)}%)</p>
+                    <p className={cx("mt-1 ps-8 text-sm", r.confidence >= SURE ? "text-soft" : "font-medium text-clay")}>{CATEGORIES[r.category]}, {r.confidence >= SURE ? t("looks right") : t("not sure, please check")} ({Math.round(r.confidence * 100)}%)</p>
                   </li>
                 ))}
               </ul>
-              <Button size="lg" className="w-full" busy={busy} disabled={!chosen.length} onClick={save}>Add {chosen.length} to pantry</Button>
+              <Button size="lg" className="w-full" busy={busy} disabled={!chosen.length} onClick={save}>{t("Add {n} to pantry", { n: chosen.length })}</Button>
             </>
           )}
           {!busy && (
             <label className={cx("flex cursor-pointer items-center justify-center gap-2 rounded-2xl font-semibold focus-within:outline-2 focus-within:outline-leaf", rows ? "min-h-12 text-leaf" : "min-h-40 flex-col border-2 border-dashed border-line px-6 text-center hover:border-soft")}>
-              <Camera size={rows ? 18 : 30} />{rows || error ? "Try another photo" : "Take or choose a photo"}
-              {!rows && <span className="font-normal text-soft">Groceries, your fridge or a pantry shelf. The photo is sent to the AI to read, then discarded.</span>}
+              <Camera size={rows ? 18 : 30} />{rows || error ? t("Try another photo") : t("Take or choose a photo")}
+              {!rows && <span className="font-normal text-soft">{t("Groceries, your fridge or a pantry shelf. The photo is sent to the AI to read, then discarded.")}</span>}
               <input type="file" accept="image/*" className="sr-only" onChange={(e) => { void scan(e.target.files?.[0]); e.target.value = ""; }} />
             </label>
           )}

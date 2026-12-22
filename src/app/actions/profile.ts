@@ -1,25 +1,34 @@
 "use server";
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { act, must, UserError, valid } from "@/lib/data/action";
 import { MEDIA_BUCKET } from "@/lib/env";
 import { DIETS } from "@/lib/domain/safety";
-import { CUISINES } from "@/lib/domain/recipe";
+import { SYSTEM_KEYS } from "@/lib/domain/measure";
+import { EQUIPMENT_KEYS } from "@/lib/domain/equipment";
+import { LANGUAGE_CODES } from "@/lib/i18n/languages";
 
 const input = z.object({
   display_name: z.string().trim().min(1, "Tell us what to call you.").max(80),
-  language: z.enum(["en", "fil", "taglish"]),
+  language: z.enum(LANGUAGE_CODES),
   skill_level: z.enum(["beginner", "intermediate", "advanced"]),
   dietary: z.array(z.enum(Object.keys(DIETS) as [string, ...string[]])).max(20),
   allergies: z.array(z.string().trim().min(1).max(40)).max(40),
-  cuisines: z.array(z.enum(CUISINES)).max(20),
+  cuisines: z.array(z.string().min(1).max(60)).max(20),
+  country: z.string().regex(/^[A-Z]{2}$/).nullable(),
+  region: z.string().trim().max(80).nullable().transform((v) => v || null),
+  units: z.enum(SYSTEM_KEYS),
+  equipment: z.array(z.enum(EQUIPMENT_KEYS)).max(20),
 });
 export type ProfileInput = z.input<typeof input>;
 
 export async function saveProfile(raw: ProfileInput) {
   return act(async (db, user) => {
-    must(await db.from("profiles").update(valid(input, raw)).eq("id", user.id));
+    const profile = valid(input, raw);
+    must(await db.from("profiles").update(profile).eq("id", user.id));
+    (await cookies()).set("lang", profile.language, { path: "/", maxAge: 31_536_000, sameSite: "lax" });
     revalidatePath("/", "layout");
   });
 }
@@ -43,12 +52,13 @@ export async function clearChat() {
 
 export async function deleteAccount() {
   const res = await act(async (db, user) => {
-    const [pantry, recipes, profile] = await Promise.all([
+    const [pantry, recipes, profile, shared] = await Promise.all([
       db.from("pantry_items").select("photo_path").not("photo_path", "is", null),
       db.from("recipes").select("image_path").not("image_path", "is", null),
       db.from("profiles").select("avatar_path").eq("id", user.id).single(),
+      db.from("recipe_submissions").select("photo_path").eq("user_id", user.id).not("photo_path", "is", null),
     ]);
-    const files = [...(pantry.data ?? []).map((p) => p.photo_path), ...(recipes.data ?? []).map((r) => r.image_path), profile.data?.avatar_path].filter(Boolean) as string[];
+    const files = [...(pantry.data ?? []).map((p) => p.photo_path), ...(recipes.data ?? []).map((r) => r.image_path), ...(shared.data ?? []).map((s) => s.photo_path), profile.data?.avatar_path].filter(Boolean) as string[];
     if (files.length) must(await db.storage.from(MEDIA_BUCKET).remove(files));
     must(await db.rpc("delete_account"));
     await db.auth.signOut({ scope: "local" });

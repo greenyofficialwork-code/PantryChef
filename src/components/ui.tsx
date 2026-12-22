@@ -1,4 +1,5 @@
 "use client";
+import { useT } from "@/components/i18n";
 import { X } from "lucide-react";
 import { useEffect, useId, useRef } from "react";
 import { buttonClass, cx, type VARIANTS } from "./button-class";
@@ -44,6 +45,7 @@ export function Field({ label, hint, children }: { label: string; hint?: string;
 
 /** Bottom sheet on phones, centred dialog on larger screens. Mount it to open it. */
 export function Sheet({ title, onClose, children, wide }: { title: string; onClose: () => void; children: React.ReactNode; wide?: boolean }) {
+  const t = useT();
   const ref = useRef<HTMLDialogElement>(null);
   const id = useId();
   useEffect(() => {
@@ -61,7 +63,7 @@ export function Sheet({ title, onClose, children, wide }: { title: string; onClo
       <div className="flex max-h-[92dvh] flex-col">
         <header className="flex items-center justify-between gap-4 px-6 pb-2 pt-5">
           <h2 id={id} className="text-2xl">{title}</h2>
-          <IconButton label="Close" onClick={onClose} className="-mr-2"><X size={20} /></IconButton>
+          <IconButton label={t("Close")} onClick={onClose} className="-me-2"><X size={20} /></IconButton>
         </header>
         <div className="overflow-y-auto px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-2">{children}</div>
       </div>

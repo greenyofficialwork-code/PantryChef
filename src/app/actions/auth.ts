@@ -2,6 +2,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { getLang } from "@/lib/i18n/server";
 import { safeNext } from "@/lib/safe-next";
 import { supabaseServer } from "@/lib/supabase/server";
 
@@ -31,7 +32,7 @@ export async function signUp(_: AuthState, form: FormData): Promise<AuthState> {
   const v = parsed.data;
   const { data, error } = await (await supabaseServer()).auth.signUp({
     email: v.email, password: v.password,
-    options: { data: { display_name: v.name }, emailRedirectTo: `${await origin()}/auth/callback?next=${encodeURIComponent("/profile?welcome=1")}` },
+    options: { data: { display_name: v.name, language: await getLang() }, emailRedirectTo: `${await origin()}/auth/callback?next=${encodeURIComponent("/profile?welcome=1")}` },
   });
   // Same message whether or not the address is registered, so accounts can't be discovered.
   if (error && error.code !== "user_already_exists") return { error: friendly(error), email: v.email };

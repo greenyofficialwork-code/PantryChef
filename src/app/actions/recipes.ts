@@ -3,7 +3,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { act, must, UserError, valid } from "@/lib/data/action";
-import { COOKBOOK } from "@/lib/domain/cookbook";
+import type { RecipeData } from "@/lib/domain/recipe";
 import { MEDIA_BUCKET } from "@/lib/env";
 
 const uuid = z.uuid();
@@ -11,9 +11,10 @@ const uuid = z.uuid();
 /** Cookbook recipes become the user's own copy when opened, so favourites, notes and history all just work. */
 export async function openCookbookRecipe(slug: string) {
   const res = await act(async (db) => {
-    const recipe = COOKBOOK.find((c) => c.slug === slug);
+    const recipe = must(await db.from("library_recipes").select("title, data").eq("slug", slug).eq("status", "published").maybeSingle<{ title: string; data: RecipeData }>());
     if (!recipe) throw new UserError("That recipe doesn't exist.");
-    must(await db.from("recipes").upsert({ source: "cookbook", cookbook_slug: slug, title: recipe.data.title, data: recipe.data }, { onConflict: "user_id,cookbook_slug", ignoreDuplicates: true }));
+    must(await db.from("recipes").upsert({ source: "cookbook", cookbook_slug: slug, title: recipe.title, data: recipe.data }, { onConflict: "user_id,cookbook_slug", ignoreDuplicates: true }));
+    await db.rpc("record_library_open", { p_slug: slug }); // Only a count. If it fails, opening the recipe still works.
     return must(await db.from("recipes").select("id").eq("cookbook_slug", slug).single<{ id: string }>())!.id;
   });
   if (!res.ok) throw new Error(res.error);

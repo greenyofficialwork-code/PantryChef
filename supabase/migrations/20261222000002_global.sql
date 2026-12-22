@@ -82,12 +82,16 @@ create table public.library_recipes (
   country_code text references public.countries (code) on delete set null,
   country_region text check (char_length(country_region) <= 80),
   cuisine text not null references public.cuisines (name) on update cascade,
-  -- home_version: PantryChef's own take on a dish. community: sent in by a member.
-  kind text not null default 'home_version' check (kind in ('traditional', 'regional', 'home_version', 'adaptation', 'community', 'ai')),
+  -- home_version: PantryChef's own take on a dish. open_source: from licensed or public-domain material. community: sent in by a member.
+  kind text not null default 'home_version' check (kind in ('traditional', 'regional', 'home_version', 'open_source', 'adaptation', 'community', 'ai')),
   status text not null default 'draft' check (status in ('draft', 'published', 'archived')),
   data jsonb not null check (jsonb_typeof(data) = 'object'),
   culture text not null default '' check (char_length(culture) <= 2000),
   techniques text[] not null default '{}',
+  -- Worked out from the recipe when it is saved, for filtering.
+  diets text[] not null default '{}',
+  meals text[] not null default '{}',
+  level text not null default 'easy' check (level in ('easy', 'medium', 'hard')),
   contributor uuid references auth.users (id) on delete set null,
   contributor_name text check (char_length(contributor_name) <= 80),
   image_path text,
@@ -105,6 +109,7 @@ create index library_country on public.library_recipes (country_code) where stat
 create index library_cuisine on public.library_recipes (cuisine) where status = 'published';
 create index library_newest on public.library_recipes (created_at desc) where status = 'published';
 create index library_techniques on public.library_recipes using gin (techniques);
+create index library_diets on public.library_recipes using gin (diets);
 create index library_contributor on public.library_recipes (contributor);
 
 create table public.library_recipe_ingredients (
@@ -158,13 +163,21 @@ create table public.library_opens (
 create function public.library_recipe_before() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
-  if new.verified_at is not null and not exists (select 1 from public.library_recipe_sources s where s.recipe_id = new.id and s.role = 'evidence') then
-    raise exception 'a verified recipe needs a source' using errcode = 'P0002';
-  end if;
   if tg_op = 'UPDATE' and new.data is distinct from old.data then
     insert into public.library_recipe_versions (recipe_id, version, title, data, changed_by)
     values (old.id, old.version, old.title, old.data, auth.uid());
     new.version := old.version + 1;
+    -- The check was made on the old text, so it no longer counts.
+    if new.verified_at is not distinct from old.verified_at then
+      new.verified_at := null;
+      new.verified_by := null;
+      if new.kind in ('traditional', 'regional') then new.kind := 'home_version'; end if;
+    end if;
+  end if;
+  -- When a contributor deletes their account, their name goes too.
+  if tg_op = 'UPDATE' and old.contributor is not null and new.contributor is null then new.contributor_name := null; end if;
+  if new.verified_at is not null and not exists (select 1 from public.library_recipe_sources s where s.recipe_id = new.id and s.role = 'evidence') then
+    raise exception 'a verified recipe needs a source' using errcode = 'P0002';
   end if;
   return new;
 end $$;
@@ -178,7 +191,17 @@ begin
   where i ->> 'key' is not null group by i ->> 'key';
   return null;
 end $$;
-revoke execute on function public.library_recipe_before(), public.library_recipe_after() from public, anon, authenticated;
+create function public.keep_evidence() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if exists (select 1 from public.library_recipes r where r.id = old.recipe_id and r.verified_at is not null)
+    and not exists (select 1 from public.library_recipe_sources s where s.recipe_id = old.recipe_id and s.role = 'evidence') then
+    raise exception 'a verified recipe needs a source' using errcode = 'P0002';
+  end if;
+  return null;
+end $$;
+create trigger keep_evidence after update or delete on public.library_recipe_sources for each row execute function public.keep_evidence();
+revoke execute on function public.library_recipe_before(), public.library_recipe_after(), public.keep_evidence() from public, anon, authenticated;
 create trigger before_change before insert or update on public.library_recipes for each row execute function public.library_recipe_before();
 create trigger after_change after insert or update of data on public.library_recipes for each row execute function public.library_recipe_after();
 create trigger touch before update on public.library_recipes for each row execute function public.touch_updated_at();
@@ -191,6 +214,17 @@ language sql security definer set search_path = '' as $$
 $$;
 revoke execute on function public.record_library_open(text) from public, anon;
 grant execute on function public.record_library_open(text) to authenticated;
+
+-- How many recipes each country has. Follows the reader's own access, so members only count published ones.
+create view public.country_coverage with (security_invoker = true) as
+  select c.code, c.name, c.region_code, count(r.id)::integer as recipes, count(r.verified_at)::integer as verified
+  from public.countries c left join public.library_recipes r on r.country_code = c.code and r.status = 'published'
+  group by c.code;
+create view public.trending_recipes with (security_invoker = true) as
+  select r.slug, sum(o.opens)::integer as opens from public.library_opens o join public.library_recipes r on r.id = o.recipe_id
+  where r.status = 'published' and o.day > current_date - 14 group by r.slug;
+revoke all on public.country_coverage, public.trending_recipes from anon;
+grant select on public.country_coverage, public.trending_recipes to authenticated;
 
 -- ── Cookbooks ───────────────────────────────────────────────────────────────
 create table public.cookbooks (
@@ -291,6 +325,16 @@ alter table public.profiles
   add column region text check (char_length(region) <= 80),
   add column units text not null default 'original' check (units in ('original', 'metric', 'us')),
   add column equipment text[] not null default '{}' check (cardinality(equipment) <= 20);
+-- New accounts start in the language they signed up in.
+create or replace function public.handle_new_user() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  insert into public.profiles (id, display_name, language)
+  values (new.id, left(coalesce(new.raw_user_meta_data ->> 'display_name', ''), 80),
+    coalesce((select code from public.languages where code = new.raw_user_meta_data ->> 'language'), 'en'));
+  return new;
+end $$;
+
 -- Translations of a person's saved recipe, by language code. The original is never replaced.
 alter table public.recipes add column translations jsonb not null default '{}' check (jsonb_typeof(translations) = 'object');
 

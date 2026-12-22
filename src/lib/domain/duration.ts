@@ -1,3 +1,5 @@
+import { localeTag } from "../i18n/languages";
+
 /** Finds the cooking duration in an instruction, in English, Filipino or Taglish. */
 const N = String.raw`(\d+(?:[.,]\d+)?|\d+\s+\d\/\d|½|¼|¾)`;
 const HOUR = String.raw`(?:hours?|hrs?|oras)`;
@@ -44,8 +46,14 @@ export function formatClock(totalSeconds: number): string {
   return h ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
 }
 
-export function spokenDuration(totalSeconds: number, lang: "en" | "fil" = "en"): string {
+export function spokenDuration(totalSeconds: number, lang = "en"): string {
   const s = Math.max(0, Math.round(totalSeconds));
+  if (lang !== "en" && lang !== "fil") {
+    const tag = localeTag(lang);
+    const say = (n: number, unit: string) => new Intl.NumberFormat(tag, { style: "unit", unit, unitDisplay: "long", numberingSystem: "latn" }).format(n);
+    const bits = ([[Math.floor(s / 3600), "hour"], [Math.floor((s % 3600) / 60), "minute"], [s < 600 ? s % 60 : 0, "second"]] as const).filter(([n]) => n).map(([n, u]) => say(n, u));
+    return bits.length ? new Intl.ListFormat(tag, { type: "conjunction" }).format(bits) : say(0, "second");
+  }
   const parts: string[] = [];
   const add = (n: number, en: string, fil: string) => {
     if (n) parts.push(lang === "fil" ? `${n} ${fil}` : `${n} ${en}${n === 1 ? "" : "s"}`);
@@ -56,7 +64,11 @@ export function spokenDuration(totalSeconds: number, lang: "en" | "fil" = "en"):
   return parts.join(lang === "fil" ? " at " : " and ") || (lang === "fil" ? "0 segundo" : "0 seconds");
 }
 
-export function formatMinutes(min: number): string {
+export function formatMinutes(min: number, lang = "en"): string {
+  if (!["en", "fil", "taglish"].includes(lang)) {
+    const show = (n: number, unit: string) => new Intl.NumberFormat(localeTag(lang), { style: "unit", unit, unitDisplay: "short", numberingSystem: "latn" }).format(n);
+    return [min >= 60 && show(Math.floor(min / 60), "hour"), (min % 60 || min < 60) && show(min % 60, "minute")].filter(Boolean).join(" ");
+  }
   if (min < 60) return `${min} min`;
   const h = Math.floor(min / 60);
   return min % 60 ? `${h} hr ${min % 60} min` : `${h} hr`;

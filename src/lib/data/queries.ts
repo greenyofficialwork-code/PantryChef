@@ -1,11 +1,11 @@
 import "server-only";
 import { cache } from "react";
 import { MEDIA_BUCKET } from "../env";
-import { COOKBOOK } from "../domain/cookbook";
+import { loadIngredients, publicImage } from "./world";
 import { matchRecipe, rankRecipes } from "../domain/matching";
 import { conflicts } from "../domain/safety";
 import { getToday, requireUser, supabaseServer } from "../supabase/server";
-import type { Collection, CookingSession, PantryItem, Profile, RecipeCardData, RecipeRow, ShoppingItem } from "./types";
+import type { Collection, CookingSession, LibraryRow, PantryItem, Profile, RecipeCardData, RecipeRow, ShoppingItem } from "./types";
 
 function unwrap<T>(res: { data: T | null; error: { message: string } | null }): T {
   if (res.error) throw new Error(res.error.message);
@@ -13,7 +13,8 @@ function unwrap<T>(res: { data: T | null; error: { message: string } | null }): 
 }
 
 export const getProfile = cache(async (): Promise<Profile> => {
-  const user = await requireUser();
+  // Everything judged against someone's allergies needs the full list of ingredients first.
+  const [user] = await Promise.all([requireUser(), loadIngredients()]);
   const db = await supabaseServer();
   return unwrap(await db.from("profiles").select("*").eq("id", user.id).single<Profile>());
 });
@@ -63,12 +64,19 @@ export async function toCards(rows: RecipeRow[]): Promise<RecipeCardData[]> {
 
 /** Built-in recipes that suit this user's allergies and diet, best match first. */
 export async function getCookbookCards(): Promise<RecipeCardData[]> {
+  const db = await supabaseServer();
+  const rows = unwrap(await db.from("library_recipes").select("slug, data, kind, image_path").eq("status", "published").order("created_at", { ascending: false }).limit(300).returns<LibraryPick[]>());
+  return rankRecipes((await libraryCards(rows)).filter((c) => !c.conflicts.length), await getProfile());
+}
+
+type LibraryPick = Pick<LibraryRow, "slug" | "data" | "kind" | "image_path">;
+/** Library recipes as cards, matched to this user's pantry and checked against their allergies. */
+export async function libraryCards(rows: LibraryPick[]): Promise<RecipeCardData[]> {
   const [pantry, today, profile] = await Promise.all([getPantry(), getToday(), getProfile()]);
-  const safe = COOKBOOK.filter((c) => !conflicts(c.data.ingredients.map((i) => i.name), profile).length);
-  return rankRecipes(
-    safe.map((c) => ({ id: null, slug: c.slug, data: c.data, source: "cookbook" as const, isFavorite: false, imageUrl: null, conflicts: [], match: matchRecipe(c.data, pantry, today) })),
-    profile,
-  );
+  return rows.map((r) => ({
+    id: null, slug: r.slug, data: r.data, source: "cookbook", isFavorite: false, kind: r.kind, imageUrl: publicImage(r.image_path),
+    conflicts: conflicts(r.data.ingredients.map((i) => i.name), profile), match: matchRecipe(r.data, pantry, today),
+  }));
 }
 
 export async function getShopping(): Promise<ShoppingItem[]> {

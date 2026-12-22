@@ -5,7 +5,7 @@ import http from "node:http";
 const step = (title, instruction, extra = {}) => ({ title, instruction, estimated_seconds: 120, timer_required: false, timer_seconds: null, timer_label: null, temperature: null, ingredient_names: [], safety_note: null, doneness_cue: null, ...extra });
 const ing = (name, quantity, unit, optional = false) => ({ name, quantity, unit, preparation: null, optional });
 const recipe = (title, ingredients, steps, extra = {}) => ({
-  title, description: `A test version of ${title}.`, cuisine: "Filipino", meal_types: ["dinner"], tags: [], difficulty: "easy", prep_minutes: 10, cook_minutes: 20, rest_minutes: 0, servings: 2,
+  title, description: `A test version of ${title}.`, local_title: null, country_code: "PH", origin: "adaptation", cuisine: "Filipino", meal_types: ["dinner"], tags: [], difficulty: "easy", prep_minutes: 10, cook_minutes: 20, rest_minutes: 0, servings: 2,
   ingredients, substitutions: [], steps, nutrition: { calories: 400, protein_g: 20, carbs_g: 40, fat_g: 12, fiber_g: 3, sugar_g: 4 }, ...extra,
 });
 const RECIPES = [
@@ -20,6 +20,12 @@ function answer(body) {
   const user = body.input?.at(-1)?.content;
   const text = typeof user === "string" ? user : (user ?? []).map((c) => c.text ?? "").join("\n");
   if (format === "recipes") return JSON.stringify({ recipes: /one full recipe/.test(text) ? [recipe("Assistant Tinola", [ing("Chicken", 300, "g"), ing("Ginger", 20, "g")], [step("Simmer", "Simmer for 30 minutes."), step("Serve", "Serve hot.")])] : RECIPES });
+  if (format === "translation") {
+    // Marks every text, so tests can see which ones were translated.
+    const r = JSON.parse(text);
+    const mark = (v) => (typeof v === "string" ? `[tr] ${v}` : Array.isArray(v) ? v.map(mark) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, mark(x)])) : v);
+    return JSON.stringify(mark(r));
+  }
   if (format === "pantry_scan") return JSON.stringify({ items: [{ name: "bawang", quantity: 6, unit: "clove", category: "vegetables", confidence: 0.96 }, { name: "Mystery jar", quantity: 1, unit: "pcs", category: "other", confidence: 0.3 }] });
   if (format === "cooking_reply") {
     const said = text.match(/They just said: """(.*)"""/s)?.[1] ?? "";

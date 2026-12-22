@@ -1,3 +1,6 @@
+import { localeTag } from "../i18n/languages";
+import { makeT, type T } from "../i18n/translate";
+
 /** Date-only expiry logic. Dates are "YYYY-MM-DD" in the user's own time zone. */
 export type Freshness = "expired" | "today" | "soon" | "week" | "fresh" | "none";
 
@@ -27,12 +30,12 @@ export function freshness(expiresOn: string | null, today: string): Freshness {
 export const isExpired = (e: string | null, today: string) => freshness(e, today) === "expired";
 export const isExpiringSoon = (e: string | null, today: string) => ["today", "soon"].includes(freshness(e, today));
 
-export function expiryLabel(expiresOn: string | null, today: string): string {
-  if (!expiresOn) return "No date";
+export function expiryLabel(expiresOn: string | null, today: string, t: T = makeT({}), lang = "en"): string {
+  if (!expiresOn) return t("No date");
   const d = daysBetween(today, expiresOn);
-  if (d < -1) return `Expired ${-d} days ago`;
-  if (d === -1) return "Expired yesterday";
-  if (d === 0) return "Use today";
-  if (d === 1) return "Use by tomorrow";
-  return d <= 60 ? `${d} days left` : `Until ${new Date(expiresOn + "T00:00:00Z").toLocaleDateString("en", { month: "short", year: "numeric", timeZone: "UTC" })}`;
+  if (d < -1) return t("Expired {n} days ago", { n: -d });
+  if (d === -1) return t("Expired yesterday");
+  if (d === 0) return t("Use today");
+  if (d === 1) return t("Use by tomorrow");
+  return d <= 60 ? t("{n} days left", { n: d }) : t("Until {date}", { date: new Date(expiresOn + "T00:00:00Z").toLocaleDateString(localeTag(lang), { month: "short", year: "numeric", timeZone: "UTC" }) });
 }

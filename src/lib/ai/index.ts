@@ -6,7 +6,7 @@ import { AiError, type AIProvider } from "./types";
 export const isAiConfigured = () => Boolean(process.env.OPENAI_API_KEY);
 
 /** Requests per user per rolling 24 hours. Enforced in the database, so it can't be bypassed or reset. */
-const DAILY = { recipes: 40, images: 25, scan: 25, chat: 150, voice: 300, transcribe: 300 };
+const DAILY = { recipes: 40, images: 25, scan: 25, chat: 150, voice: 300, transcribe: 300, translate: 60 };
 
 export async function aiFor(kind: keyof typeof DAILY): Promise<AIProvider> {
   const key = process.env.OPENAI_API_KEY;

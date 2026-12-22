@@ -1,7 +1,7 @@
 import { CATALOG } from "../src/lib/domain/catalog";
 import { buildRecipe, COOKBOOK_SPECS, type Spec } from "../src/lib/domain/cookbook";
 import { LOCAL_NAMES } from "../src/lib/domain/ingredient-names";
-import { searchText } from "../src/lib/domain/library";
+import { libraryColumns } from "../src/lib/domain/library";
 import { LANGUAGES } from "../src/lib/i18n/languages";
 import { RECIPES } from "./recipes";
 import { COOKBOOKS, CUISINES, INGREDIENT_NOTES, REGIONS } from "./world";
@@ -47,8 +47,8 @@ export function seedSql() {
     insert("ingredients", ["key", "name", "category", "unit", "shelf_days", "aliases", "parent", "traits", "origin_countries", "description", "substitutes", "storage", "built_in"],
       CATALOG.map((c) => { const [from = "", about = "", swap = ""] = notes.get(c.key) ?? []; return [c.key, c.name, c.category, c.unit, c.shelfDays, c.aliases, c.parent, c.traits, from ? from.split(",") : [], about, swap, storage(c), true]; })),
     insert("ingredient_translations", ["ingredient_key", "lang", "names"], LOCAL_NAMES.flatMap(([k, by]) => Object.entries(by).map(([l, n]) => [k, l, n]))),
-    insert("library_recipes", ["slug", "title", "local_title", "country_code", "cuisine", "kind", "status", "data", "culture", "techniques", "search_text"],
-      recipes.map(({ s, r }) => [s.slug, s.title, s.local ?? null, s.country ?? null, s.cuisine, "home_version", "published", r.data, s.culture ?? "", s.technique ?? [], searchText(r.data)])),
+    insert("library_recipes", ["slug", "title", "local_title", "country_code", "cuisine", "kind", "status", "data", "culture", "techniques", "search_text", "diets", "meals", "level"],
+      recipes.map(({ s, r }) => [s.slug, s.title, s.local ?? null, s.country ?? null, s.cuisine, "home_version", "published", r.data, s.culture ?? "", s.technique ?? [], ...((c) => [c.search_text, c.diets, c.meals, c.level])(libraryColumns(r.data))])),
     `insert into public.library_recipe_sources (recipe_id, title, license, role)\nselect id, 'Written for PantryChef', 'Original PantryChef content', 'content' from public.library_recipes where slug = any(${q(recipes.map((x) => x.s.slug))});\n`,
     insert("cookbooks", ["slug", "title", "description", "background", "country_code", "region_code", "sort"], COOKBOOKS.map((b, i) => [b.slug, b.title, b.about, b.background, b.country ?? null, b.region ?? null, i])),
     ...COOKBOOKS.map((b) => `insert into public.cookbook_recipes (cookbook_slug, recipe_id) select ${q(b.slug)}, id from public.library_recipes where cuisine = any(${q(b.cuisines)}) on conflict do nothing;\n`),

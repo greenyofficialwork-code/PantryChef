@@ -55,9 +55,9 @@ export async function addIngredient(page: Page, name: string, amount: string, un
 }
 export const manilaDate = (offset = 0) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila" }).format(Date.now() + offset * 86_400_000);
 
-/** Opens a built-in recipe from Discover. */
+/** Opens a recipe from the library. */
 export async function openRecipe(page: Page, title: string) {
-  await page.goto("/discover");
+  await page.goto(`/explore/search?q=${encodeURIComponent(title)}`);
   await page.getByRole("button", { name: title }).click();
   await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
 }

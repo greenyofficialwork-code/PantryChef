@@ -1,5 +1,5 @@
 "use client";
-import { MEDIA_BUCKET } from "./env";
+import { LIBRARY_BUCKET, MEDIA_BUCKET } from "./env";
 import { supabaseBrowser } from "./supabase/client";
 
 /** Re-encodes a photo as a smaller JPEG. This also strips location and other metadata. */
@@ -30,7 +30,7 @@ export const toDataUrl = (blob: Blob) =>
   });
 
 /** Uploads into the user's private folder and returns the storage path. */
-export async function uploadPhoto(file: File, userId: string, folder: "pantry" | "avatar"): Promise<string> {
+export async function uploadPhoto(file: File, userId: string, folder: "pantry" | "avatar" | "submission"): Promise<string> {
   const blob = await shrinkImage(file, folder === "avatar" ? 512 : 1000);
   const path = `${userId}/${folder}/${crypto.randomUUID()}.jpg`;
   const { error } = await supabaseBrowser().storage.from(MEDIA_BUCKET).upload(path, blob, { contentType: "image/jpeg" });
@@ -47,4 +47,12 @@ export async function postJson<T>(url: string, body?: unknown, signal?: AbortSig
   const data = await res.json().catch(() => null);
   if (!res.ok || !data) throw new Error(data?.error ?? "Something went wrong. Please try again.");
   return data as T;
+}
+
+/** For administrators: a picture everyone can see. */
+export async function uploadLibraryImage(file: File): Promise<string> {
+  const path = `recipes/${crypto.randomUUID()}.jpg`;
+  const { error } = await supabaseBrowser().storage.from(LIBRARY_BUCKET).upload(path, await shrinkImage(file), { contentType: "image/jpeg" });
+  if (error) throw new Error("The photo didn't upload. Please try again.");
+  return path;
 }

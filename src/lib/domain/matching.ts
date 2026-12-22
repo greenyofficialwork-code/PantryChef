@@ -1,3 +1,4 @@
+import { makeT, type T } from "../i18n/translate";
 import { getCatalogItem, ingredientKey, keyMatches } from "./catalog";
 import { isExpired, isExpiringSoon } from "./expiry";
 import type { RecipeData, RecipeIngredient } from "./recipe";
@@ -86,12 +87,13 @@ export function matchRecipe(recipe: RecipeData, pantry: PantryLike[], today: str
   };
 }
 
-export const matchLabel = (percent: number) =>
-  percent === 100 ? "All ingredients available" : percent >= 85 ? "Almost all ingredients available" : percent >= 50 ? "Some ingredients missing" : "Needs a shopping trip";
+export const matchLabel = (percent: number, t: T = makeT({})) =>
+  t(percent === 100 ? "All ingredients available" : percent >= 85 ? "Almost all ingredients available" : percent >= 50 ? "Some ingredients missing" : "Needs a shopping trip");
 
 export interface RankPrefs {
   cuisines: string[];
   skill_level: string;
+  country?: string | null;
 }
 export interface Rankable {
   data: RecipeData;
@@ -101,7 +103,7 @@ export interface Rankable {
 /** The product's ranking order, compared criterion by criterion. */
 export function rankKey({ data, match }: Rankable, prefs: RankPrefs): number[] {
   const preference =
-    (prefs.cuisines.includes(data.cuisine) ? 2 : 0) + (prefs.skill_level === "beginner" ? (data.difficulty === "easy" ? 1 : 0) : 1);
+    (prefs.cuisines.includes(data.cuisine) ? 2 : 0) + (prefs.country && data.country_code === prefs.country ? 1 : 0) + (prefs.skill_level === "beginner" ? (data.difficulty === "easy" ? 1 : 0) : 1);
   return [
     match.missing.length === 0 ? 1 : 0, // 1. nothing to buy
     match.availableCount, // 2. uses most of what you have

@@ -2,15 +2,18 @@ import "server-only";
 import { z } from "zod";
 import { slug } from "../domain/catalog";
 import { matchRecipe, rankRecipes } from "../domain/matching";
-import { CUISINES, MEALS, MEAL_LABELS, TAGS, TAG_LABELS, normalizeRecipe, recipeDraftSchema, type RecipeData } from "../domain/recipe";
+import { MEALS, MEAL_LABELS, TAGS, TAG_LABELS, normalizeRecipe, recipeDraftSchema, type RecipeData } from "../domain/recipe";
 import { conflicts, unexplainedAllergens } from "../domain/safety";
 import type { PantryItem, Profile } from "../data/types";
-import { pantryLines, preferences, recipeSystem } from "./prompts";
+import { pantryLines, preferences, recipeSystem, writtenIn } from "./prompts";
 import type { AIProvider } from "./types";
 
 export const generateInput = z.object({
   meal: z.enum(MEALS).nullish(),
-  cuisine: z.enum(CUISINES).nullish(),
+  cuisine: z.string().trim().min(1).max(60).nullish(),
+  /** Blend `cuisine` with this one. */
+  fusion: z.string().trim().min(1).max(60).nullish(),
+  country: z.string().regex(/^[A-Z]{2}$/).nullish(),
   tags: z.array(z.enum(TAGS)).max(6).default([]),
   request: z.string().trim().max(3000).default(""),
   exclude: z.array(z.string().max(160)).max(40).default([]),
@@ -19,7 +22,7 @@ export const generateInput = z.object({
 export type GenerateInput = z.infer<typeof generateInput>;
 
 /** Checks the AI can't be trusted to make: usable structure, allergies, diet, and no repeats. */
-export function screenRecipes(drafts: z.infer<typeof recipeDraftSchema>[], profile: Pick<Profile, "allergies" | "dietary">, exclude: string[]): RecipeData[] {
+export function screenRecipes(drafts: z.infer<typeof recipeDraftSchema>[], profile: Pick<Profile, "allergies" | "dietary"> & { language?: string }, exclude: string[]): RecipeData[] {
   const taken = new Set(exclude.map(slug));
   return drafts.flatMap((d) => {
     const r = normalizeRecipe(d);
@@ -27,7 +30,7 @@ export function screenRecipes(drafts: z.infer<typeof recipeDraftSchema>[], profi
     const names = r.ingredients.map((i) => i.name);
     if (conflicts(names, profile).length || unexplainedAllergens(r.steps.map((s) => s.instruction), names, profile.allergies).length) return [];
     taken.add(slug(r.title));
-    return [{ ...r, substitutions: r.substitutions.filter((s) => !s.substitute || !conflicts([s.substitute], profile).length) }];
+    return [{ ...r, lang: writtenIn(profile.language ?? "en"), substitutions: r.substitutions.filter((s) => !s.substitute || !conflicts([s.substitute], profile).length) }];
   });
 }
 
@@ -36,7 +39,8 @@ export async function generateRecipes(ai: AIProvider, input: GenerateInput, ctx:
   const exclude = [...new Set([...input.exclude, ...ctx.recentTitles])].slice(0, 40);
   const wants = [
     input.meal && `Meal: ${MEAL_LABELS[input.meal]}`,
-    input.cuisine && `Cuisine: ${input.cuisine === "International" ? "any international cuisine" : input.cuisine}`,
+    input.fusion && input.cuisine ? `Fusion of ${input.cuisine} and ${input.fusion} cooking. Set origin to fusion.` : input.cuisine && `Cuisine: ${input.cuisine === "International" ? "any international cuisine" : input.cuisine}`,
+    input.country && `From this country: ${new Intl.DisplayNames("en", { type: "region" }).of(input.country)}. Use only dishes you are confident are eaten there, including regional ones.`,
     input.tags.length && `Must be: ${input.tags.map((t) => TAG_LABELS[t]).join(", ")}${input.tags.includes("quick") ? " (30 minutes or less in total)" : ""}`,
     input.request && `The user asked for: """${input.request}"""`,
   ].filter(Boolean);
