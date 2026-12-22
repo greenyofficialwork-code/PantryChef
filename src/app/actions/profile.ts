@@ -56,3 +56,13 @@ export async function deleteAccount() {
   if (!res.ok) return res;
   redirect("/login");
 }
+
+export async function finishTutorial(name: "welcome" | "cooking") {
+  return act(async (db, user) => {
+    const tutorial = valid(z.enum(["welcome", "cooking"]), name);
+    const { tutorials_seen: seen } = must(await db.from("profiles").select("tutorials_seen").eq("id", user.id).single<{ tutorials_seen: string[] }>())!;
+    if (seen.includes(tutorial)) return;
+    must(await db.from("profiles").update({ tutorials_seen: [...seen, tutorial] }).eq("id", user.id));
+    revalidatePath("/", "layout");
+  });
+}

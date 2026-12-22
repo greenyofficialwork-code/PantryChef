@@ -2,6 +2,7 @@
 import { ArrowLeft, ArrowRight, Check, ChefHat, Keyboard, ListChecks, Mic, MicOff, Pause, Play, Repeat, Send, Settings2, ShieldAlert, Sun, Timer, X } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { finishTutorial } from "@/app/actions/profile";
 import { abandonCooking, saveProgress, startCooking } from "@/app/actions/cooking";
 import { useListening, type ListenMode } from "@/hooks/use-listening";
 import { useWakeLock } from "@/hooks/use-wake-lock";
@@ -20,6 +21,7 @@ import { speaker, useSpeaker } from "@/lib/voice/speaker";
 import { FinishCooking } from "./finish-cooking";
 import { TimerCard, TimersSheet } from "./timer-card";
 import { useToast } from "./toast";
+import { VoiceTips } from "./tutorial";
 import { Button, buttonClass, cx, IconButton, Sheet } from "./ui";
 import { VoiceSettings } from "./voice-settings";
 
@@ -46,7 +48,7 @@ export function CookMode({ recipe, servings, session, pantry, profile, today, ai
   const speech = useSpeaker();
   const [index, setIndex] = useState(Math.min(session?.current_step ?? 0, steps.length - 1));
   const [sessionId, setSessionId] = useState(session?.id ?? null);
-  const [panel, setPanel] = useState<"ingredients" | "timers" | "voice" | "finish" | null>(null);
+  const [panel, setPanel] = useState<"ingredients" | "timers" | "voice" | "finish" | "tips" | null>(profile.tutorials_seen.includes("cooking") ? null : "tips");
   const [typing, setTyping] = useState(false);
   const [exchange, setExchange] = useState<Exchange | null>(null);
   const [thinking, setThinking] = useState(false);
@@ -268,11 +270,13 @@ export function CookMode({ recipe, servings, session, pantry, profile, today, ai
           </ul>
         </Sheet>
       )}
+      {panel === "tips" && <VoiceTips onClose={() => { setPanel(null); void finishTutorial("cooking").catch(() => {}); }} />}
       {panel === "timers" && <TimersSheet onClose={() => setPanel(null)} />}
       {panel === "voice" && (
         <Sheet title="Voice and screen" onClose={() => setPanel(null)}>
           <VoiceSettings listenMode={listenMode} onListenMode={(m) => { mic.stop(); setListenMode(m); }} />
-          <div className="mt-6 border-t border-line pt-5">
+          <div className="mt-6 flex flex-wrap gap-2 border-t border-line pt-5">
+            <Button variant="ghost" onClick={() => setPanel("tips")}><Mic size={18} />What can I say?</Button>
             <Button variant="ghost" onClick={async () => { if (sessionId) await abandonCooking(sessionId); setSessionId(null); starting.current = false; setPanel(null); go(0, false); }}><ChefHat size={18} />Start this recipe over</Button>
           </div>
         </Sheet>

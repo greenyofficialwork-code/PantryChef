@@ -11,6 +11,7 @@ export interface Profile {
   dietary: string[];
   allergies: string[];
   cuisines: string[];
+  tutorials_seen: string[];
 }
 export interface PantryItem {
   id: string;

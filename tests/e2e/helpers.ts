@@ -64,5 +64,6 @@ export async function openRecipe(page: Page, title: string) {
 export async function cook(page: Page, title: string) {
   await openRecipe(page, title);
   await page.getByRole("link", { name: "Start cooking" }).click();
+  await page.getByRole("button", { name: "Got it" }).click(); // First-time voice tips.
   await expect(page.getByText(/^Step 1 of/)).toBeVisible();
 }

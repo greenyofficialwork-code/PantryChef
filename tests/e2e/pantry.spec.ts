@@ -44,6 +44,7 @@ test("suggestions fill in category and unit; expiry filters and warnings work", 
   await expect(page.getByRole("listitem").filter({ hasText: "Spinach" })).toContainText("Use by tomorrow");
   await expect(page.getByRole("listitem").filter({ hasText: "Onion" })).toHaveCount(0);
   await page.goto("/");
+  await page.getByRole("button", { name: "Skip tour" }).click();
   await expect(page.getByText("Expired yesterday")).toBeVisible();
   await page.goto("/pantry");
   await page.getByRole("button", { name: "Clear expired" }).click();

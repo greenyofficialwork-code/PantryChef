@@ -4,7 +4,7 @@ import { addIngredient, manilaDate, openRecipe, signUp } from "./helpers";
 test("What Can I Cook Today: ranked, allergy-safe, photographed and saved @desktop", async ({ page, request }) => {
   await signUp(page);
   await page.getByRole("button", { name: "Peanut", exact: true }).click();
-  await page.getByRole("button", { name: "Save profile" }).click();
+  await page.getByRole("button", { name: "Save and continue" }).click();
   await expect(page.getByText("Profile saved.")).toBeVisible();
   await page.goto("/pantry");
   await addIngredient(page, "Chicken", "1", "kg", manilaDate(1));
@@ -12,6 +12,7 @@ test("What Can I Cook Today: ranked, allergy-safe, photographed and saved @deskt
   await addIngredient(page, "Rice", "2", "kg");
   await addIngredient(page, "Zzexpired milk", "1", "l", manilaDate(-2));
   await page.goto("/");
+  await page.getByRole("button", { name: "Skip tour" }).click();
   await page.getByRole("link", { name: "What Can I Cook Today?" }).click();
 
   const made = page.locator("section", { has: page.getByRole("heading", { name: "Made for your kitchen" }) });

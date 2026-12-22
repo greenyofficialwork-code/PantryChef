@@ -21,7 +21,7 @@ cp .env.example .env.local
 ### 2. Connect Supabase
 
 1. Create a project. Copy its URL and **publishable** key into `.env.local`. The app never needs a secret or `service_role` key.
-2. Create the tables, access policies and storage bucket. Either paste `supabase/migrations/20261222000000_init.sql` into the dashboard's SQL editor and run it, or use the CLI:
+2. Create the tables, access policies and storage bucket. Either paste each file in `supabase/migrations` into the dashboard's SQL editor and run them in order, or use the CLI:
 
    ```bash
    npx supabase link --project-ref YOUR_PROJECT_REF

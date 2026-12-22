@@ -3,6 +3,7 @@ import Link from "next/link";
 import { cookies } from "next/headers";
 import { ActiveTimers } from "@/components/home-parts";
 import { CardGrid, RecipeCard } from "@/components/recipe-card";
+import { FirstVisitTour } from "@/components/tutorial";
 import { ExpiryReminder } from "@/components/expiry-reminder";
 import { getCookbookCards, getPantry, getProfile, getRecipes, getSessions, getShopping, toCards } from "@/lib/data/queries";
 import { expiryLabel, freshness } from "@/lib/domain/expiry";
@@ -33,6 +34,8 @@ export default async function Home() {
   const stocked = pantry.filter((p) => p.quantity > 0).length;
 
   return (
+    <>
+      {!profile.tutorials_seen.includes("welcome") && <FirstVisitTour stocked={stocked > 0} />}
     <div className="space-y-10">
       <section className="rise relative overflow-hidden rounded-[1.75rem] bg-leaf px-6 py-9 text-white sm:px-10 sm:py-12">
         <p className="text-lg text-white/85">{greeting((await cookies()).get("tz")?.value)}{profile.display_name && `, ${profile.display_name.split(" ")[0]}`}.</p>
@@ -71,5 +74,6 @@ export default async function Home() {
         </section>
       ))}
     </div>
+    </>
   );
 }

@@ -158,3 +158,11 @@ export function parseCommand(raw: string): Command {
   if (/^(start|simulan|go)( mo)?( na)?$/.test(t)) return { type: "timer_start" };
   return { type: "unknown" };
 }
+
+/** The phrases the tutorial teaches. A test checks that each pair is understood, and means the same thing. */
+export const EXAMPLES: { en: string; fil: string; type: Command["type"] }[] = [
+  { en: "Next step", fil: "Susunod na", type: "next" },
+  { en: "Start the timer", fil: "Start mo na yung timer", type: "timer_start" },
+  { en: "How much time is left?", fil: "Ilang minutes pa?", type: "timer_status" },
+  { en: "Repeat that", fil: "Ulitin mo", type: "repeat" },
+];

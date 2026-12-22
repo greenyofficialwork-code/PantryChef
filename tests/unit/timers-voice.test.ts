@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { COOKBOOK } from "@/lib/domain/cookbook";
 import { matchRecipe } from "@/lib/domain/matching";
 import { adjust, applyOp, createTimer, parseStored, remainingMs, settle, type CookTimer } from "@/lib/timers/engine";
-import { parseCommand, soundsFilipino } from "@/lib/voice/commands";
+import { EXAMPLES, parseCommand, soundsFilipino } from "@/lib/voice/commands";
 import { execute, resolvePending, spokenQuantity, type CookState } from "@/lib/voice/execute";
 
 const T0 = 1_800_000_000_000;
@@ -116,4 +116,9 @@ describe("voice execution", () => {
     expect(run("do I have enough ingredients", state()).reply).toContain("Vinegar");
     expect(spokenQuantity(1, "tbsp")).toBe("1 tablespoon");
   });
+});
+
+it.each(EXAMPLES)("the tutorial's “$en” and “$fil” both work", ({ en, fil, type }) => {
+  expect(parseCommand(en).type).toBe(type);
+  expect(parseCommand(fil).type).toBe(type);
 });
