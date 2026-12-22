@@ -70,7 +70,7 @@ export function RecipeDetail({ recipe, imageUrl, pantry, today, profile, collect
       <header>
         <RecipeImage id={recipe.id} data={data} url={imageUrl} generate={makePhoto} onFail={(m) => { setMakePhoto(false); toast(m, "error"); }} className="aspect-3/2 rounded-[1.75rem] sm:aspect-2/1" />
         <div className="mt-6 flex items-start justify-between gap-4">
-          <div><MatchBadge match={match} long /><h1 className="mt-3 text-4xl sm:text-5xl">{data.title}</h1>{data.local_title && data.local_title.toLowerCase() !== data.title.toLowerCase() && <p dir="auto" className="mt-1 font-display text-2xl text-soft">{data.local_title}</p>}</div>
+          <div><MatchBadge match={match} long /><h1 className="mt-3 text-4xl sm:text-5xl">{data.title}</h1>{data.local_title && data.local_title.toLowerCase() !== data.title.toLowerCase() && <p className="mt-1 font-display text-2xl text-soft"><bdi>{data.local_title}</bdi></p>}</div>
           <div className="flex shrink-0">
             <IconButton label={liked ? t("Remove from favorites") : t("Save to favorites")} aria-pressed={liked} className="text-clay" onClick={() => { const v = !liked; setLiked(v); void save({ is_favorite: v }, () => setLiked(!v)); }}><Heart fill={liked ? "currentColor" : "none"} /></IconButton>
             <IconButton label={t("Add to a collection")} onClick={() => setSheet("collections")}><FolderPlus /></IconButton>

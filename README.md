@@ -82,6 +82,40 @@ Open http://localhost:3000. Voice, camera and notifications need HTTPS or `local
 
 Recipe generation allows up to 240 seconds per request (`maxDuration` in `src/app/api`). Lower it if your plan's limit is shorter. Any host that runs Node also works: `npm run build`, then `npm start`.
 
+The app has no country restriction and follows each visitor's language, time zone, date and number format. Static files are served from Vercel's CDN everywhere; pages are made per person. Choose a Supabase region near most of your users and set the Vercel function region next to it: that distance decides how fast pages feel. Supabase offers read replicas on paid plans if one region stops being enough.
+
+Before launch, add your own details to `src/app/privacy/page.tsx` (who runs the app, contact address, legal basis, retention) and have it checked for the places you serve. People can already download or delete their data from their profile.
+
+**App stores.** The app installs from the browser as it is. For Google Play, wrap the deployed address as a Trusted Web Activity; for the App Store, use a native shell such as Capacitor. Both need your own developer accounts, and neither has been built or tried yet.
+
+## World recipe library
+
+Countries, cuisines, ingredients, cookbooks and recipes live in the database, not in the interface.
+
+**First administrator.** Sign up in the app, then run this in Supabase's SQL editor. An **Admin** link appears in the menu.
+
+```sql
+insert into app_admins (user_id) select id from auth.users where email = 'you@example.com';
+```
+
+Administrators can add and edit everything, review submissions, import datasets, see gaps in coverage and restore earlier versions.
+
+**What a label means.** The database enforces this, not just the interface.
+
+| Label | Meaning |
+| --- | --- |
+| Verified traditional, verified regional | An administrator checked it against a source named on the recipe. Editing the recipe removes the label. |
+| Home version | Written for PantryChef and not checked against a source. All the recipes that ship with the app are these. |
+| From an open source | Imported from a dataset whose licence allows it, shown with its credit |
+| Community recipe | Sent by a member and approved by an administrator |
+| Modern adaptation, AI-generated | As named |
+
+**Importing.** Admin > Import takes JSON, asks for the source and licence, skips duplicates and saves drafts. Only import what you may republish.
+
+**Languages.** Interface texts are in `src/lib/i18n/messages`. They are machine drafts: have a native speaker read each file before you promote that language. After changing English texts, fill the gaps with `npm run translate -- es` (needs `OPENAI_API_KEY`). To add a language, add it to `src/lib/i18n/languages.ts` and the loaders in `messages/index.ts`, insert it into the `languages` table, and give it voice phrases in `src/lib/voice/phrases.ts`. Anything untranslated appears in English. The admin pages, the privacy page and some error messages are in English only. Recipes are translated by the AI the first time someone opens them in a language, then kept.
+
+**Starting content** is in `content/`. After editing it, `UPDATE_SEED=1 npm test` rewrites the seed migration. That is only for databases that haven't run it yet; on a live one, use the admin pages.
+
 ## Test
 
 ```bash
@@ -96,7 +130,7 @@ npm run lint
 npm test
 ```
 
-The database and browser tests create accounts, so they need a **local** Supabase (Docker required). Start it, and put the URL and publishable key it prints in `.env.local`:
+The database and browser tests create accounts, so they need a **local** Supabase (Docker required). Start it, and put the URL and publishable key it prints in `.env.local`. The tests that need an administrator also use `psql`:
 
 ```bash
 npx supabase start

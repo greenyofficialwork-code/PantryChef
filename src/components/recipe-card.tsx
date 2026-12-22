@@ -75,7 +75,7 @@ export function RecipeCard({ card }: { card: RecipeCardData }) {
         <h3 className="text-xl">
           {card.id ? <Link href={`/recipes/${card.id}`}>{title}</Link> : <button type="button" className="text-start" disabled={opening} onClick={() => startOpening(async () => { await openCookbookRecipe(card.slug!); })}>{title}</button>}
         </h3>
-        {data.local_title && data.local_title.toLowerCase() !== data.title.toLowerCase() && <p dir="auto" className="mt-0.5 text-[15px] text-soft">{data.local_title}</p>}
+        {data.local_title && data.local_title.toLowerCase() !== data.title.toLowerCase() && <p className="mt-0.5 text-[15px] text-soft"><bdi>{data.local_title}</bdi></p>}
         {card.conflicts.length > 0 && <p className="mt-1.5 text-[15px] font-semibold text-clay">{t("Not for you: contains {names}.", { names: card.conflicts.map((c) => localName(c, lang)).join(", ") })}</p>}
         <p className="mt-1.5 text-[15px] text-soft">{match.percent === 100 ? t("You have everything.") : missing.length > 3 ? t("Still need {names} and {n} more.", { names: missing.slice(0, 3).join(", "), n: missing.length - 3 }) : t("Still need {names}.", { names: missing.join(", ") })}</p>
         {match.usesExpiring.length > 0 && <p className="mt-1 text-[15px] font-medium text-clay">{t("Uses up your {names}.", { names: match.usesExpiring.slice(0, 2).join(", ").toLowerCase() })}</p>}

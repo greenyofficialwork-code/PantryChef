@@ -205,6 +205,8 @@ export async function importRecipes(raw: { json: string; source: string; license
       const form = recipeFormSchema.safeParse({ ...r, country_code: r.country_code && codes.has(r.country_code) ? r.country_code : null, ingredients: r.ingredients.join("\n"), steps: r.steps.map((s) => ({ title: "", instruction: s, safety_note: null })) });
       const data = form.success ? recipeFromForm(form.data) : null;
       if (!form.success || !data) { skipped.push(`${r.title}: ${form.success ? "needs two ingredients and two steps" : form.error.issues[0].message}`); continue; }
+      // Many datasets give no times. The timers in the steps are a fair start; the draft is reviewed anyway.
+      if (!data.total_minutes) data.cook_minutes = data.total_minutes = Math.ceil(data.steps.reduce((n, s) => n + (s.timer_seconds ?? 0), 0) / 60);
       if (existing.has(slug(data.title))) { skipped.push(`${r.title}: already in the library`); continue; }
       existing.add(slug(data.title));
       await ensureCuisine(db, data.cuisine, form.data.country_code);
